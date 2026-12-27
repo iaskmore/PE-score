@@ -39,7 +39,7 @@ class MobileSign(TestCase):
     def test_phone_all_stages(self):
         p=self.p
         g=grant(p.admin,1)
-        login(p.a,g['pin'],g['activation'])
+        login(p.a,g['pin'])
         self.pwd['pin']=g['pin']
         info=ok(p.a.post(API+'create',json=dict(kind='enroll',ref=0,action='enroll',version=0)))
         ticket={'ticket':info['ticket']}

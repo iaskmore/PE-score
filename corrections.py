@@ -87,7 +87,7 @@ def register(app,download):
     def request_change(rid:int,x:Change,request:Request):
         with db.connect(True) as c:
             u=db.current(c,request,['teacher']);t=teaching.details(c,u,rid)
-            require(t['code'] in SIX and u.get('by_code'),'请使用本人的学年码进入。')
+            require(u.get('by_code'),'请使用本人的年度码进入。')
             course_runs.check(t,x.token)
             step=state(c,rid,t['state'])
             if not ((x.mode=='self' and step['can_unlock']) or (x.mode=='request' and step['can_request'])):

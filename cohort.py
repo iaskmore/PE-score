@@ -99,7 +99,7 @@ def catalog(c):
         if q['pct']:shares[q['course']].add(q['pct'])
     from faculty_access import SIX
     for t in c.execute(sql):
-        if t['code'] in SIX:continue
+        if not db.DEMO or t['code'] in SIX:continue
         key=group_id(t['term'],t['grade'],t['class_name'])
         item=groups.setdefault(key,dict(group=key,term=t['term'],grade=t['grade'],name=t['class_name'],courses=[]))
         if len(t['class_name'])<len(item['name']):item['name']=t['class_name']

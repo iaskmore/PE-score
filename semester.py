@@ -473,7 +473,7 @@ def register(app,download):
                 WHERE u.id=? AND u.active=1 AND u.role!='admin' AND p.expires>=0""",(uid,)).fetchone()
             require(target,'只能为已启用且尚未激活的导入账号重新签发口令')
             import faculty_access
-            require(not faculty_access.relevant(c,uid) or db.role_list(c,uid)!=['teacher'],'教师请在教师授权页签发学年码。')
+            require(not faculty_access.relevant(c,uid) or db.role_list(c,uid)!=['teacher'],'教师请在教师授权页签发年度码。')
             code=passcode()
             c.execute('UPDATE users SET pw=? WHERE id=?',(db.HASH.hash(code),uid))
             c.execute('UPDATE account_setup SET expires=? WHERE user_id=?',(expires(),uid))

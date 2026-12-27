@@ -23,11 +23,11 @@
       const meta=await send('info')
       get('demo').hidden=!meta.demo
       get('who').textContent=meta.role+'  /  '+meta.label
-      get('how').textContent=meta.by_code?'请输入本人的学年码。本次核验不会更换已绑定的电脑。':'请使用电脑端发起此次签批的本人账号和密码。'
+      get('how').textContent=meta.by_code?'请输入本人的年度码。请核对课程和签批内容。':'请使用电脑端发起此次签批的本人账号和密码。'
       get('account').hidden=meta.by_code
       check.elements.username.required=!meta.by_code
       if(meta.by_code){
-        get('prompt').textContent='四位学年码'
+        get('prompt').textContent='四位年度码'
         Object.assign(check.elements.password,{inputMode:'numeric',pattern:'[0-9]{4}',maxLength:4,autocomplete:'off'})
       }
       check.hidden=false

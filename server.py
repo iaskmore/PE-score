@@ -61,7 +61,7 @@ async def guard(request,call_next):
             return error('请从本站提交',403)
         size=request.headers.get('content-length','')
         if not size.isdigit() or int(size)>6*1024*1024:return error('文件或表单过大，请分班处理',413)
-        if request.url.path not in ('/api/login','/api/teacher/enter') and request.cookies.get(db.COOKIE):
+        if request.url.path not in ('/api/login','/api/teacher/enter','/api/student/whole/submit') and request.cookies.get(db.COOKIE):
             if request.headers.get('x-session')!=db.digest(request.cookies[db.COOKIE])[:24]:
                 return error('当前浏览器已切换账号或身份，请刷新后重新操作',401)
     res=await call_next(request)
@@ -144,7 +144,7 @@ def login(x:StaffLogin,request:Request):
         roles=db.role_list(c,row['id'])
         privileged=[r for r in roles if r!='teacher']
         if not privileged and faculty.relevant(c,row['id']):
-            return error('教师请使用学年码入口。',403)
+            return error('教师请使用年度码入口。',403)
         if semester.check_first_login(c,row,x.password,x.new_password):
             return JSONResponse({'activate':True})
         c.execute('DELETE FROM failed WHERE key=?',(key,))
@@ -161,7 +161,7 @@ def try_user(x:TryUser,request:Request):
     with connect(True) as c:
         row=c.execute('SELECT id FROM users JOIN user_roles a ON a.user_id=users.id WHERE username=? AND active=1 AND a.role=?',(x.role,x.role)).fetchone()
         require(row,'该模拟账号已停用')
-        require(x.role!='teacher' or not faculty.relevant(c,row[0]),'请用教师学年码登录。')
+        require(x.role!='teacher' or not faculty.relevant(c,row[0]),'请用教师年度码登录。')
         c.execute('DELETE FROM sessions WHERE token=? OR expires<=?',(db.digest(request.cookies.get(db.COOKIE,'')),time.time()))
         c.execute('INSERT INTO sessions(token,user_id,expires,active_role) VALUES(?,?,?,?)',(db.digest(token),row['id'],int(time.time())+8*3600,x.role))
     res=JSONResponse({'ok':True})
@@ -198,7 +198,7 @@ def logout(request:Request):
 def change(request:Request,x:Password):
     with connect(True) as c:
         u=current(c,request)
-        require(not u.get('by_code'),'请由管理员换发教师学年码')
+        require(not u.get('by_code'),'请由管理员换发教师年度码')
         require(db.valid(x.old,c.execute('SELECT pw FROM users WHERE id=?',(u['id'],)).fetchone()[0]),'原密码不正确')
         require(x.old!=x.password and len(x.password.strip())>=10,'请换一个新密码，至少 10 位')
         c.execute('UPDATE users SET pw=? WHERE id=?',(db.HASH.hash(x.password),u['id']))
@@ -214,7 +214,7 @@ def details(tid:int,request:Request):
         return admin_view(u,t)
 
 def admin_view(u,t):
-    if t['code'] in faculty.SIX and u['role']=='admin':
+    if (not db.DEMO or t['code'] in faculty.SIX) and u['role']=='admin':
         t['roster']=[]
         if t.get('data'):t['data']={k:v for k,v in t['data'].items() if k in ('avg','count')}
         t['aggregate_only']=True
@@ -253,7 +253,7 @@ def getfile(tid:int,kind:str,request:Request):
     with connect() as c:
         u=current(c,request)
         t=get_task(c,u,tid)
-        if u['role']=='admin' and t['code'] in faculty.SIX:raise HTTPException(403,'学生明细由任课教师管理。')
+        if u['role']=='admin' and (not db.DEMO or t['code'] in faculty.SIX):raise HTTPException(403,'学生明细由任课教师管理。')
         require(t['state']!='survey','仅自评的教学班不开放成绩文件')
         if kind=='items':
             if u['role']!='teacher':raise HTTPException(403,'仅任课教师可下载模板')
@@ -382,7 +382,7 @@ def switch_user(request:Request,uid:int,x:Active):
 def create_task(request:Request,x:Assignment):
     with connect(True) as c:
         current(c,request,['admin'])
-        if x.code in faculty.SIX:require(not x.roster.strip(),'名单只由任课教师上传。')
+        if not db.DEMO or x.code in faculty.SIX:require(not x.roster.strip(),'名单只由任课教师上传。')
         if not x.survey_only:
             active=registry.current(c,x.code)
             if registry.needs_check(active):require(x.reviewed,'请先阅读本班暂用规则和待核事项')
@@ -398,7 +398,7 @@ def batch(request:Request,x:Batch):
         current(c,request,['admin'])
         for tid in dict.fromkeys(x.ids):
             target=c.execute('SELECT code FROM tasks WHERE id=?',(tid,)).fetchone()
-            if target and target[0] in faculty.SIX:
+            if target and (not db.DEMO or target[0] in faculty.SIX):
                 raise HTTPException(403,'六课请从课程报告归档下载，无学生明细。')
             row=c.execute("""SELECT uid,json_extract(rule,'$.short') title,class_name,t.version,archive,r.pdf
                 FROM tasks t LEFT JOIN report_edits r ON t.id=r.task AND t.version=r.version

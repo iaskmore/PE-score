@@ -38,25 +38,22 @@ def status(row,year,now):
     if row['key_year'] is None:return 'issue','首次签发'
     if not row['enabled']:return 'skip','已撤销'
     if row['failures']>=auth.LIMIT:return 'skip','已冻结'
-    if row['key_year']!=year:
-        return 'issue','续发学年码' if row['bound'] else '新学年激活'
-    if row['bound']:return 'skip','已绑定'
-    if (row['deadline'] or 0)<=now:return 'issue','激活已过期'
-    return 'resend','待激活'
-
+    if row['key_year']!=year:return 'issue','续发年度码'
+    if not row['has_tag']:return 'issue','旧版待换码'
+    return 'resend','已发年度码'
 def load(c):
     # 不查询姓名学号名册、成绩、签名图或凭证明文。多角色人员只按实际授课关系计入。
     sql=f"""SELECT t.id,t.uid,t.version,t.state,t.teacher,t.code,t.term,t.class_name,t.rule,
         m.course AS run,m.grade,m.expected,u.name AS teacher_name,u.username,
-        k.year AS key_year,k.pin IS NOT NULL AS enabled,k.device IS NOT NULL AS bound,
+        k.year AS key_year,k.pin IS NOT NULL AS enabled,k.code_tag IS NOT NULL AS has_tag,
         k.failures,k.deadline,(SELECT max(id) FROM staff_log WHERE uid=u.id) AS seq
         FROM tasks t JOIN course_members m ON m.task=t.id JOIN users u ON t.teacher=u.id
         JOIN user_roles r ON r.user_id=u.id AND r.role='teacher'
         LEFT JOIN staff_keys k ON k.uid=u.id
-        WHERE t.code IN ({','.join('?' for _ in auth.SIX)}) AND u.active=1 AND t.state!='survey'
+        WHERE u.active=1 AND t.state!='survey' AND (? OR t.code IN ({','.join('?'*len(auth.SIX))}))
         ORDER BY t.term,t.teacher,t.id"""
     groups=defaultdict(list)
-    for row in c.execute(sql,auth.SIX):
+    for row in c.execute(sql,(not db.DEMO,*auth.SIX)):
         t=dict(row)
         t['rule']=json.loads(t['rule'])
         t['title']=t['rule']['short']
@@ -142,22 +139,22 @@ def key_book(group,issued):
         def fmt(bg,fg,bold=False,size=11,align='left',**kw):
             return book.add_format(dict(font_name='Microsoft YaHei',font_size=size,font_color=fg,bg_color=bg,
                 bold=bold,valign='vcenter',align=align,indent=int(align=='left'),**kw))
-        for j,width in enumerate([14,16,23,30,16,34,25,15]):
+        for j,width in enumerate([15,16,24,33,16,22,15]):
             sheet.set_column(j,j,width)
         head='模拟练习' if db.DEMO else '管理员专用'
-        sheet.merge_range('A1:H1',head+'    /    教师登录凭证',fmt('#113B4B','#FFFFFF',True,16))
+        sheet.merge_range('A1:G1',head+'    /    教师年度码',fmt('#113B4B','#FFFFFF',True,16))
         sheet.set_row(0,35)
         temp='    ·    pe26t 开头为临时工号' if any(p['temporary'] for p,k in issued) else ''
-        sheet.merge_range('A2:H2',f"{group['label']}    ·    本次 {len(issued)} 人    ·    签发于 {db.now()}（北京时间）"+temp,
+        sheet.merge_range('A2:G2',f"{group['label']}    ·    本次 {len(issued)} 人    ·    签发于 {db.now()}（北京时间）"+temp,
                           fmt('#E7F3F1','#0B544F',True,10,text_wrap=True))
         sheet.set_row(1,30)
-        sheet.merge_range('A3:H3','只向本人分别发送登录码和激活凭证。请勿转发整表。首次激活后凭证失效，已绑定的教师可在原浏览器使用新码。',
+        sheet.merge_range('A3:G3','请单独发送本人四位年度码。首次及换设备登录均只需年度码，换发后原码立即失效。请勿转发整表。',
                           fmt('#FFF2D9','#854800',False,10,text_wrap=True))
         sheet.set_row(2,27)
-        headers=['教师姓名','工号','任教课程','教学班','四位登录码','首次激活凭证','激活截止（北京时间）','发放记录']
+        headers=['教师姓名','工号','任教课程','教学班','四位年度码','有效期至（北京时间）','发放记录']
         sheet.write_row(3,0,headers,fmt('#087466','#FFFFFF',True,11,'center'))
         sheet.set_row(3,29)
-        sheet.autofilter(3,0,3+len(issued),7)
+        sheet.autofilter(3,0,3+len(issued),6)
         basic=[fmt(bg,'#183C50',num_format='@',text_wrap=True) for bg in ('#FFFFFF','#EFF6FA')]
         pin=fmt('#FFF3D5','#743C00',True,14,'center',num_format='@')
         token=book.add_format({
@@ -175,12 +172,12 @@ def key_book(group,issued):
                 if group['terms']>1:text=course['term']+'\n'+text
                 classes.append(text)
                 lines+=sum(1+len(line)//14 for line in text.splitlines())
-            until=datetime.fromtimestamp(k['deadline'],auth.TZ).strftime('%Y-%m-%d %H:%M:%S') if k['deadline'] else '无需再次激活'
-            vals=[p['name'],p['number'],'\n'.join(titles),'\n'.join(classes),k['pin'],k['activation'] or '原设备已绑定',until,'待发放']
+            until=datetime.fromtimestamp(auth.end(k['year'])-1,auth.TZ).strftime('%Y-%m-%d %H:%M:%S')
+            vals=[p['name'],p['number'],'\n'.join(titles),'\n'.join(classes),k['pin'],until,'待发放']
             sheet.set_row(i,min(405,max(30,lines*16+8)))
             for j,v in enumerate(vals):
                 sheet.write_string(i,j,v,pin if j==4 else token if j==5 else basic[i%2])
-        sheet.data_validation(4,7,3+len(issued),7,dict(validate='list',source=['待发放','已发放','已确认']))
+        sheet.data_validation(4,6,3+len(issued),6,dict(validate='list',source=['待发放','已发放','已确认']))
     return buf.getvalue()
 
 def register(app,download):

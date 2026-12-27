@@ -65,7 +65,7 @@ function showSurveyCourse(p){
     ${p.different?'<p class="warning">各班原比例不同，请核对本次统一使用的比例。</p>':''}
     ${p.pending?'<p class="warning">本课程部分目标待学院核定。自评可以先发布，完整报告待核定后生成。</p>':''}
     ${p.issues.map(x=>'<p class="warning">'+e(x)+'</p>').join('')}
-    ${!entryUrl?'<small class="anonLocal">本机链接仅限此电脑使用。手机试填请在同一 Wi-Fi 试用版中生成问卷。</small>':''}
+    ${!entryUrl?'<small class="anonLocal">本机链接仅限此电脑使用。手机填写请使用校园 HTTPS 站点。</small>':''}
     ${err()}
     <div class="anonFoot"><div class="row">${link('刷新','courseSurvey','RefreshCw',optKey)}
       ${open.some(r=>!r.batch)?link('下载分发包','anonPack','Download',optKey):''}</div>

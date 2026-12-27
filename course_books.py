@@ -182,7 +182,7 @@ def ready(t):
     require(t['state'] in ACTIVE and t['rule'].get('available'),t['class_name']+' 当前不能改分，请核对签批状态')
 
 def first_import(t):
-    return t['code'] in SIX and t['state']=='empty' and t['version']==0 and t['data'] is None
+    return (t['code'] in SIX or not db.DEMO) and t['state']=='empty' and t['version']==0 and t['data'] is None
 
 def plain_tabs(tasks):
     used=set()
@@ -222,7 +222,7 @@ def read_book(raw,root,tasks):
                 require(s.sheet_state=='visible','请勿隐藏班级工作表')
                 s.reset_dimensions()
                 top=list(s.iter_rows(min_row=1,max_row=6,max_col=20,values_only=True))
-                plain=bool(root['code'] in SIX and top and top[0][0]=='学号')
+                plain=bool((root['code'] in SIX or not db.DEMO) and top and top[0][0]=='学号')
                 if simple is None:simple=plain
                 require(plain==simple,'请勿混用极简表和原版模板')
                 if plain:
@@ -343,7 +343,7 @@ def register(app,download):
         with db.connect() as c:
             u=db.current(c,request,['teacher'])
             root=db.get_task(c,u,tid)
-            require(root['code'] in SIX and root.get('course'),'请选择本人所教的试点课程')
+            require((root['code'] in SIX or u.get('by_code')) and root.get('course'),'请选择本人所教的课程')
             ids=c.execute("""SELECT t.id FROM tasks t JOIN course_members m ON m.task=t.id
                 WHERE m.course=? AND t.teacher=? AND t.code=? AND t.term=? ORDER BY t.id""",
                 (root['course']['id'],u['id'],root['code'],root['term'])).fetchall()

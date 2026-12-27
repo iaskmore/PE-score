@@ -414,7 +414,7 @@ def register(app,download):
                     require(type(key)==int and 0<key<10**16,'无效的报告编号。')
                 a=lookup(c,u,key)
                 if teacher is None:pack.writestr(fname(a),archived(c,a))
-                if x.include_grades and a['code'] not in faculty_access.SIX:
+                if x.include_grades and db.DEMO and a['code'] not in faculty_access.SIX:
                     for r in c.execute("""SELECT t.uid,t.class_name,t.archive FROM tasks t JOIN
                          course_members m ON t.id=m.task WHERE m.course=? AND (? IS NULL OR t.teacher=?) ORDER BY t.id""",(key,teacher,teacher)):
                         require(r['archive'],'缺少班级成绩明细')

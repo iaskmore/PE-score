@@ -89,7 +89,7 @@ class FacultyBatch(TestCase):
         self.assertTrue(ok(teacher.get('/api/me'))['user']['signed'])
         with db.connect() as c:self.assertEqual(c.execute('SELECT count(*) FROM staff_keys').fetchone()[0],1)
 
-    def test_batch_activation_and_safe_retry(self):
+    def test_batch_annual_code_and_safe_retry(self):
         g=self.group()
         with patch.object(auth.secrets,'randbelow',side_effect=[347,347,9276]):
             res=self.sign(g)
@@ -104,23 +104,25 @@ class FacultyBatch(TestCase):
         self.assertIn('1、3班',sheet['D5'].value)
         self.assertEqual(self.sign(g).status_code,409)
         self.assertEqual(self.sign(self.group(),'issue',[1]).status_code,400)
-        key,activation=sheet['E5'].value,sheet['F5'].value
+        self.assertNotIn('激活',str(list(sheet.values)))
+        self.assertEqual(sheet['E4'].value,'四位年度码')
+        key=sheet['E5'].value
         for path in (BASE,'/api/admin/faculty'):
-            self.assertNotIn(activation,self.admin.get(path).text)
+            self.assertNotIn('\"pin\"',self.admin.get(path).text)
         teacher=self.w.client()
-        login(teacher,key,activation)
+        login(teacher,key)
         ok(teacher.post(SIGN,json={'consent':True,'ink':INK}))
         g=self.group()
-        self.assertEqual([p['mode'] for p in g['people']],['skip','resend'])
-        self.assertEqual(self.sign(g,'resend',[1]).status_code,400)
+        self.assertEqual([p['mode'] for p in g['people']],['resend','resend'])
+        self.assertEqual(self.sign(g,'issue',[1]).status_code,400)
         second=self.sign(g,'resend',[2])
         self.assertEqual(second.status_code,200)
         w=openpyxl.load_workbook(BytesIO(second.content)).active
         self.assertEqual(w.max_row,5)
-        self.assertNotEqual(w['F5'].value,sheet['F6'].value)
+        self.assertNotEqual(w['E5'].value,sheet['E6'].value)
         who=self.w.client()
-        self.assertEqual(who.post(ENTRY,json={'pin':sheet['E6'].value,'activation':sheet['F6'].value}).status_code,403)
-        login(who,w['E5'].value,w['F5'].value)
+        self.assertEqual(who.post(ENTRY,json={'pin':sheet['E6'].value}).status_code,403)
+        login(who,w['E5'].value)
         ok(teacher.post('/api/logout'))
         self.assertTrue(login(teacher,key)['user']['signed'])
 

@@ -259,3 +259,22 @@ legend{gap:8px;font-size:16px;line-height:1.65;padding-bottom:14px}
 #entry button{width:100%;justify-content:center;margin-top:12px}
 #entry a{display:block;font-size:14px;margin-top:24px;text-align:center}
 .mast a{text-decoration:none;color:var(--ink)}
+
+.directGrid .card{min-width:0}
+.directGrid .courseHeader{align-items:center;margin:16px 0 10px}
+.directGrid .card h2{margin:0;line-height:1.35;overflow-wrap:anywhere}
+.directGrid .card .go{position:static;flex:none}
+.directGrid .card.done:disabled{opacity:1;background:#eff7f2}
+.termHead{font-size:17px;margin:16px 0}
+.endCard button{margin:22px auto 0}
+#submitError{margin:15px 0}
+.directHead .minor{font-size:14px;white-space:nowrap}
+@media(max-width:650px){
+.directHead{position:relative}
+.directHead .minor{position:absolute;right:0;top:58px;padding:8px 11px;min-height:36px}
+.directHead .eyebrow{font-size:12px;line-height:18px;margin-bottom:14px}
+.directGrid .courseHeader{margin:9px 0 5px}
+.directGrid .card h2{font-size:clamp(17px,5.3vw,21px)}
+.directGrid .card p{font-size:13px}
+.subnav span{font-size:12px}
+}

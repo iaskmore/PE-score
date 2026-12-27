@@ -60,7 +60,7 @@ function bindInk(){
   trigger.onclick=async()=>{
     if(closed||trigger.disabled)return
     if(!entryUrl){
-      slot.textContent='当前仅本机可用。请用「启动同网试用」打开模拟站点，或使用校园 HTTPS 网址。也可在本页直接手写或上传。'
+      slot.textContent='当前仅本机可用。手机扫码请使用校园 HTTPS 网址。也可在本页直接手写或上传。'
       return
     }
     if(change&&!form.elements.result.value){form.elements.result.reportValidity();return}

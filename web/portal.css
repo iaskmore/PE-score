@@ -1,10 +1,8 @@
 .entry #portalEntry{margin-top:24px;gap:17px}
 .keyField input{display:block;height:56px;text-align:center;font-size:26px;letter-spacing:.58em;padding-left:1em;font-variant-numeric:tabular-nums;background:#f4f8f7;border-color:#c6dcd7;color:#064c48;border-radius:13px}
 .keyField input::placeholder{color:#67847f}
-.firstVisit summary,.lockCard summary,.portalRow summary,.pollChoice summary{cursor:pointer;color:#006a5e;font-size:14px;font-weight:600}
-.firstVisit[open] summary{margin-bottom:12px}
-.firstVisit small,.portalRow small,.staffGrid small{display:block;line-height:1.7;color:#57706f}
-.firstVisit small{margin-top:8px}
+.lockCard summary,.portalRow summary,.pollChoice summary{cursor:pointer;color:#006a5e;font-size:14px;font-weight:600}
+.portalRow small,.staffGrid small{display:block;line-height:1.7;color:#57706f}
 .firstSign{max-width:680px;margin:38px auto}
 .firstSign form,.lockCard details,.portalRow details,.portalHelp{margin-top:16px}
 .tryStaff{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}

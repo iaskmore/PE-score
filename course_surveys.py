@@ -34,7 +34,7 @@ class Publish(Approval):
 def plan(c,admin,key,request):
     a=course_runs.lookup(c,admin,key)
     from faculty_access import SIX
-    require(a['code'] not in SIX,'请从全课匿名问卷管理本课。')
+    require(db.DEMO and a['code'] not in SIX,'请从全课匿名问卷管理本课。')
     require(a['state'] in course_runs.DRAFT,'签批已开始，不能更改全课问卷。请在学生评价中查阅原汇总。')
     classes=[];versions=set();ratios=set();questions=None;issues=[]
     # 只取人数和教学安排。预设问卷无需学生名册或个人成绩。

@@ -146,7 +146,7 @@ def details(c,u,rid):
     else:
         t=json.loads(r['frozen'])
         t.update(state=r['state'],rev=r['rev'],updated=r['updated'])
-    if a['code'] in faculty_access.SIX:
+    if not db.DEMO or a['code'] in faculty_access.SIX:
         t['changes']=corrections.state(c,rid,t['state'])
         t['past']=corrections.files(c,a['id'],rid)
     t['summary_id']=a['id'] if summary_allowed(a,u) else None
@@ -279,7 +279,7 @@ def archived(c,rid):
 
 def public(t):
     from faculty_access import SIX
-    if t['code'] in SIX:
+    if not db.DEMO or t['code'] in SIX:
         for item in t['events']:
             item['signed']=bool(item.pop('signature',None))
     return t

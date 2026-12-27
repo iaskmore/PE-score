@@ -60,7 +60,7 @@ def launch(c,admin,x,*,sharing='individual',planned_percent=None,batch=None):
     require(x.kind in KINDS,'不支持的评价类型')
     t=db.get_task(c,admin,x.task_id)
     from faculty_access import SIX
-    require(t['code'] not in SIX,'试点六课由管理员在「全课匿名问卷」统一发起，不按教师或班级建问卷。')
+    require(db.DEMO and t['code'] not in SIX,'课程问卷由管理员在「全课匿名问卷」统一发起，不按教师或班级建问卷。')
     if x.kind=='goals' and t.get('course'):require(t['state'] not in ('included','filed'),'课程已签批，不能再发起课程目标自评')
     require(not c.execute('SELECT id FROM surveys WHERE task=? AND kind=? AND closed IS NULL',
             (x.task_id,x.kind)).fetchone(),'本班同类评价正在收集中，请勿重复发起')
@@ -123,7 +123,8 @@ def browser_cookie(r):
 def student_only(c,request):
     if request.cookies.get(db.COOKIE):
         try:db.current(c,request)
-        except HTTPException:pass
+        except HTTPException as exc:
+            if exc.status_code!=401:raise HTTPException(403,'请退出教职工账号后使用学生入口。')
         else:raise HTTPException(403,'教职工会话不能提交学生评价，请学生使用独立设备或独立浏览器填写')
 
 def participant(c,request,x):

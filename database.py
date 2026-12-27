@@ -15,8 +15,8 @@ from fastapi import HTTPException
 
 from scoring import peer_guidance,HOME,ROLES,CAT,STEPS,require,clean_text,dump
 
-if os.environ.get('PE_MODE','demo') not in ('formal','demo'):raise RuntimeError('PE_MODE 只接受 formal 或 demo')
-DEMO=os.environ.get('PE_MODE','demo')=='demo'
+if os.environ.get('PE_MODE','formal') not in ('formal','demo'):raise RuntimeError('PE_MODE 只接受 formal 或 demo')
+DEMO=os.environ.get('PE_MODE','formal')=='demo'
 WIFI=bool(os.getenv('PE_WIFI_IP'))
 if WIFI and not DEMO:raise RuntimeError('正式成绩不能用于同网试用')
 MODE='wifi' if WIFI else 'demo' if DEMO else 'formal'
@@ -62,7 +62,7 @@ def set_roles(c,uid,roles):
     before=role_list(c,uid)
     require(before,'找不到该账号')
     require('admin' not in before and 'admin' not in roles,'管理员账号单独设置，不能与教学身份互换')
-    # 原来只有学年码的教师首次兼任审批人时，由管理员独立签发管理口令。
+    # 原来只有年度码的教师首次兼任审批人时，由管理员独立签发管理口令。
     if before==['teacher'] and any(r in ('office','dept') for r in roles):
         import faculty_access
         if faculty_access.relevant(c,uid):
@@ -213,7 +213,7 @@ def _initialize():
                     roster=[[p['sid'],p['name']] for p in examples(code)] if idx==3 else []
                     add_task(c,code,'2026–2027 学年第一学期',cls,[users[k] for k in STEPS],roster,f'TEST-{idx}-{ci}')
             seed_dual(c)
-            lines+=['','请从管理与审批入口登录。教师由管理员在“教师授权”签发学年码，首次使用需激活个人浏览器。','请分别把对应的练习账号交给各位测试人员。电脑端上传，手机端登录后直接签批。' if WIFI else '可在右上角更换模拟账号。请只使用虚构数据和练习签名。','成绩和审批记录仅在本机保存。首次密码修改后此文件不会更新。']
+            lines+=['','请从管理与审批入口登录。教师由管理员在“教师授权”签发年度码，首次登录需登记签名。','请分别把对应的练习账号交给各位测试人员。电脑端上传，手机端登录后直接签批。' if WIFI else '可在右上角更换模拟账号。请只使用虚构数据和练习签名。','成绩和审批记录仅在本机保存。首次密码修改后此文件不会更新。']
         else:lines+=['','请在首次进入后更改管理员密码，妥善保管并移除此初始密码文件。']
         if PASSFILE.exists():raise RuntimeError('账号文件已存在，但未找到对应数据库。请检查数据目录并恢复数据库，或先把旧账号文件移至安全位置。')
         with os.fdopen(os.open(PASSFILE,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),'w',encoding='utf-8') as f:

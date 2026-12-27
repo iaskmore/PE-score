@@ -102,9 +102,9 @@ function popup(title,html,cls=''){
 }
 function help(){
   popup('使用帮助',`<div class="stack portalHelp">
-    <p><b>教师</b>　在个人设备首次登录，用管理员发放的激活凭证和学年码登记签名。以后在同一个浏览器只需四位码。切换设备或清除浏览器数据后请联系管理员。</p>
+    <p><b>教师</b>　用个人四位年度码登录。首次登录请登记签名。换浏览器后仍可登录，签批时请重新手写或上传签名。</p>
     <p><b>成绩与报告</b>　选择课程，按班填入学号、姓名和百分制成绩。自评发布后核对前四部分、填写第五部分，确认签名并提交。归档前可自行解锁三次，此后或归档后请申请修改。</p>
-    <p><b>管理员</b>　先配课、分班、核对工号和两级主任，再授权教师。六门课使用全课匿名问卷，回收后由管理员统一发布。</p>
+    <p><b>管理员</b>　先配课、分班、核对工号和两级主任，再授权教师。学生点击“学生匿名调查”，选课并提交，回收后由管理员统一发布。</p>
     <p><b>兼任主任</b>　请退出教师端，再从管理与审批入口使用账号密码登录。审批时须单独手写或上传本人签名。</p>
     ${demo?'<p class="hint">试用环境只使用虚构数据和练习签名。</p>':''}${btn('知道了','close','','primary long')}</div>`)
 }
@@ -225,7 +225,7 @@ function adminPanel(){
         <input id="search" type="search" placeholder="搜索课程、班级或教师" aria-label="搜索教学班" value="${e(search)}">
         ${view==='classes'?`<select id="state" aria-label="进度">${opt('','全部进度',status)}${Object.entries(states).map(([k,v])=>opt(k,v,status)).join('')}</select>`:''}</div>
         ${view==='archive'?btn('批量下载 PDF','batch','Download','primary','id="batch" disabled'):btn('导入 Excel','termPick','CloudUpload')+btn('新增教学班','newclass','Plus','primary')}</div>
-        ${view==='archive'?' <div class="archiveOptions"><span>保留升级前已签批的班级文件。</span><label><input type="checkbox" id="includeGrades"> 附带旧课程学生明细（六门课仅汇总）</label></div>':''}
+        ${view==='archive'?'<div class="archiveOptions"><span>仅导出课程汇总及教师报告，学生明细由任课教师保管。</span></div>':''}
         <div id="rows"></div>`}</div>`}`
   if(view==='runs'||view==='registry')return
   if(view==='archive'){
@@ -278,7 +278,7 @@ function listSecondary(value){
   const pw=form.elements.password
   const only=primary==='teacher'&&!second.value
   if(pw){pw.disabled=only;pw.parentNode.hidden=only}
-  $('#roleHint').textContent=only?'姓名、工号长期保留。分配教学班后，在“教师授权”签发学年码。':admin?'管理员独立发起学生评价，不能使用此账号授课或签批。':'主任以账号密码审批，兼任教师时单独用学年码登录。请在教学班中分配具体职责。'
+  $('#roleHint').textContent=only?'姓名、工号长期保留。分配教学班后，在“教师授权”签发年度码。':admin?'管理员独立发起学生评价，不能使用此账号授课或签批。':'主任以账号密码审批，兼任教师时单独用年度码登录。请在教学班中分配具体职责。'
 }
 function assignmentHint(){
   const staff=$$('#newclass select').filter(s=>['teacher','office','dept'].includes(s.name)),same=staff.filter(s=>s.value&&staff.some(n=>s!==n&&s.value===n.value))
@@ -858,7 +858,7 @@ async function surveyDetails(id){
         ${btn('下载评价码表','codes','FileSpreadsheet','primary',attr)}`}
         <div class="copyBox"><input id="surveyURL" value="${e(s.url)}" readonly aria-label="学生公共填写入口">${btn('复制入口','copySurvey')}</div></div>
     </div>
-    <div class="noticeBox">${entryUrl?shared?'仅在本班分发。':'请勿转发整份码表。':'当前入口仅在此电脑可用，手机练习请启动同网试用。'} 请学生用未登录教职工账号的浏览器填写。</div>
+    <div class="noticeBox">${entryUrl?shared?'仅在本班分发。':'请勿转发整份码表。':'当前入口仅在此电脑可用，手机填写请使用校园 HTTPS 站点。'} 请学生用未登录教职工账号的浏览器填写。</div>
     <details><summary>查看本轮题目</summary>${s.questions.map(q=>`<p class="subtext">${e(q.label)}　${e(q.title)}</p>`).join('')}</details>
     ${err()}<div class="end">${isFive(s)&&group?surveyCourseButton(group):''}${btn('刷新进度','viewSurvey','RefreshCw','',attr)}${btn('结束评价','endSurvey','CheckCheck','danger',attr)}</div>`,'wide')
   }else{

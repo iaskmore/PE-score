@@ -1,6 +1,6 @@
-"""稳定的人员档案与按学年签发的教师权限分离。绑定浏览器才可用四位码。"""
+"""稳定的人员档案与按学年签发的教师权限分离。一人一年度码，常用签名的密钥仅在登记浏览器保存。"""
 from datetime import datetime, timedelta, timezone
-import json, os, secrets, time, re
+import json, os, secrets, time, re, hmac
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse
@@ -30,13 +30,43 @@ def init(c):
       token TEXT PRIMARY KEY REFERENCES teacher_sessions(token) ON DELETE CASCADE,
       report INTEGER NOT NULL,revision TEXT NOT NULL,nonce TEXT NOT NULL,deadline INTEGER)"""]:
         c.execute(ddl)
+    if 'code_tag' not in {r[1] for r in c.execute('PRAGMA table_info(staff_keys)')}:
+        c.execute('ALTER TABLE staff_keys ADD COLUMN code_tag TEXT')
+    c.execute('CREATE UNIQUE INDEX IF NOT EXISTS staff_year_tag ON staff_keys(year,code_tag)')
+    c.execute('CREATE TABLE IF NOT EXISTS issued_year_codes(year INTEGER,tag TEXT,PRIMARY KEY(year,tag))')
+    c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL WHERE activation IS NOT NULL OR deadline IS NOT NULL')
+
+def index_key(c):
+    # 密钥随运行数据单独备份。数据库仅保存查找标签和 Argon2 校验值。
+    path=db.DB.parent/'.annual-code.key'
+    if not path.is_file():
+        if c.execute('SELECT 1 FROM issued_year_codes LIMIT 1').fetchone():
+            raise HTTPException(503,'年度码索引密钥不可用，请联系管理员恢复备份。')
+        with os.fdopen(os.open(path,os.O_CREAT|os.O_WRONLY|os.O_EXCL,0o600),'wb') as f:
+            f.write(secrets.token_bytes(32))
+    key=path.read_bytes()
+    if len(key)!=32:raise HTTPException(503,'年度码索引密钥不可用，请联系管理员恢复备份。')
+    return key
+
+def tag_for(key,year,pin):
+    return hmac.digest(key,f'{year}:{pin}'.encode(),'sha256').hex()
+
+def claim(c,year,tag):
+    return c.execute('INSERT OR IGNORE INTO issued_year_codes(year,tag) VALUES(?,?)',(year,tag)).rowcount==1
+
+def device_name(uid):
+    return DEVICE+'_'+str(uid)
+
+def browser_key(request,uid):
+    return request.cookies.get(device_name(uid)) or request.cookies.get(DEVICE,'')
+
 def audit(c,uid,actor,year,action):
     c.execute('INSERT INTO staff_log(uid,actor,year,at,action) VALUES(?,?,?,?,?)',(uid,actor,year,db.now(),action))
 def invalidate(c,uid):
     c.execute("DELETE FROM sessions WHERE user_id=? AND active_role='teacher'",(uid,))
 def revoke(c,uid,actor):
     invalidate(c,uid)
-    c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL,pin=NULL,device=NULL,ink=NULL,registered=NULL WHERE uid=?',(uid,))
+    c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL,pin=NULL,code_tag=NULL,device=NULL,ink=NULL,registered=NULL WHERE uid=?',(uid,))
     audit(c,uid,actor,school_year(),'解除绑定')
 def relevant(c,uid):
     return not db.DEMO or bool(c.execute(f"""SELECT 1 FROM tasks WHERE teacher=? AND code IN ({','.join('?'*6)})
@@ -44,7 +74,7 @@ def relevant(c,uid):
 def info(c):
     y=school_year()
     rows=c.execute("""SELECT u.id,u.username,u.name,u.active,k.year,k.issued,k.deadline,k.failures,k.registered,
-      k.device IS NOT NULL bound,k.pin IS NOT NULL enabled, k.activation IS NOT NULL sent
+      k.ink IS NOT NULL bound,k.pin IS NOT NULL AND k.code_tag IS NOT NULL enabled
       FROM users u JOIN user_roles r ON r.user_id=u.id LEFT JOIN staff_keys k ON k.uid=u.id
       WHERE r.role='teacher' ORDER BY u.id""")
     items=[]
@@ -60,17 +90,18 @@ def restrict(c,request,u):
     session=c.execute('SELECT device FROM teacher_sessions WHERE token=?',(token,)).fetchone()
     if not session:
         if u['role']=='teacher' and relevant(c,u['id']):
-            raise HTTPException(401,'请从教师入口使用本人学年码登录。')
+            raise HTTPException(401,'请从教师入口使用本人年度码登录。')
         if 'teacher' in u['roles'] and relevant(c,u['id']):
             return dict(u,roles=[r for r in u['roles'] if r!='teacher'])
         return u
     key=c.execute('SELECT * FROM staff_keys WHERE uid=?',(u['id'],)).fetchone()
     if not key or not key['pin'] or key['year']!=school_year() or u['role']!='teacher' or key['failures']>=LIMIT or not (
-        key['device']==session[0]==db.digest(request.cookies.get(DEVICE,''))):
+        key['code_tag'] and session[0]==db.digest(browser_key(request,u['id']))):
         raise HTTPException(401,'本次教师授权已失效，请重新登录。')
     if not key['ink'] and request.url.path not in ('/api/me','/api/status','/api/teacher/autograph','/api/sign/create','/api/sign/status','/api/sign/cancel'):
         raise HTTPException(403,'请先登记本人的手写签名。')
-    return dict(u,roles=['teacher'],by_code=True,year=key['year'],signed=bool(key['ink']),registered=key['registered'])
+    return dict(u,roles=['teacher'],by_code=True,year=key['year'],signed=bool(key['ink']),registered=key['registered'],
+                can_reuse=bool(key['ink'] and key['device']==session[0]))
 def issue(c,uid,u,mode,*,used=None):
     require('teacher' in db.role_list(c,uid) and c.execute('SELECT 1 FROM users WHERE active=1 AND id=?',(uid,)).fetchone(),'请先选择有效教师档案')
     require(mode in ('issue','replace','revoke'),'未知授权操作')
@@ -78,24 +109,27 @@ def issue(c,uid,u,mode,*,used=None):
     if mode=='revoke':return dict(ok=True)
     old=c.execute('SELECT * FROM staff_keys WHERE uid=?',(uid,)).fetchone()
     y=school_year()
-    pin=f'{secrets.randbelow(10000):04}'
-    while (used is not None and pin in used) or pin in ('1234','4321','0123','6789','2580','1314','2026','5200','8888') or len(set(pin))<3 or (
-        old and old['pin'] and db.valid(pin,old['pin'])):pin=f'{secrets.randbelow(10000):04}'
+    pepper=index_key(c)
+    for _ in range(2000):
+        pin=f'{secrets.randbelow(10000):04}'
+        if (used is not None and pin in used) or pin in ('1234','4321','0123','6789','2580','1314','2026','5200','8888') or len(set(pin))<3:continue
+        tag=tag_for(pepper,y,pin)
+        if c.execute('SELECT 1 FROM issued_year_codes WHERE year=? AND tag=?',(y,tag)).fetchone():continue
+        if old and old['pin'] and (old['year']!=y or not old['code_tag']) and db.valid(pin,old['pin']):continue
+        if claim(c,y,tag):break
+    else:raise HTTPException(409,'本学年可用年度码不足，请联系管理员。')
     if used is not None:used.add(pin)
-    activation=None if old and old['device'] else secrets.token_urlsafe(18)
-    expiry=min(int(time.time())+86400,end(y)) if activation else None
     invalidate(c,uid)
-    c.execute("""INSERT INTO staff_keys(uid,year,pin,activation,deadline,issued) VALUES(?,?,?,?,?,?)
-    ON CONFLICT(uid) DO UPDATE SET year=excluded.year,pin=excluded.pin,activation=excluded.activation,
-    deadline=excluded.deadline,issued=excluded.issued,failures=0""",
-        (uid,y,db.HASH.hash(pin),db.digest(activation) if activation else None,expiry,db.now()))
-    audit(c,uid,u['id'],y,'批量签发学年码' if used is not None else '换设备签发' if mode=='replace' else '签发学年码')
-    return dict(year=y,pin=pin,activation=activation,deadline=expiry)
+    c.execute("""INSERT INTO staff_keys(uid,year,pin,code_tag,issued) VALUES(?,?,?,?,?)
+    ON CONFLICT(uid) DO UPDATE SET year=excluded.year,pin=excluded.pin,code_tag=excluded.code_tag,
+    activation=NULL,deadline=NULL,issued=excluded.issued,failures=0""",(uid,y,db.HASH.hash(pin),tag,db.now()))
+    audit(c,uid,u['id'],y,'批量签发年度码' if used is not None else '重置常用签名并换码' if mode=='replace' else '签发年度码')
+    return dict(year=y,pin=pin)
 def limited(c,request):
     now=int(time.time())
     c.execute('DELETE FROM failed WHERE at<?',(now-300,))
-    k='activate:'+db.digest(request.client.host if request.client else 'local')
-    if c.execute('SELECT COUNT(*) FROM failed WHERE key=?',(k,)).fetchone()[0]>=20:
+    k='yearcode:'+db.digest(request.client.host if request.client else 'local')
+    if c.execute('SELECT COUNT(*) FROM failed WHERE key=?',(k,)).fetchone()[0]>=LIMIT:
         raise HTTPException(429,'请在五分钟后重试。')
     return k
 def reject(c,request,row,limit=None):
@@ -106,16 +140,17 @@ def reject(c,request,row,limit=None):
             invalidate(c,row['uid'])
             audit(c,row['uid'],row['uid'],row['year'],'连续输错，冻结')
             return JSONResponse({'detail':'连续输错五次，授权已冻结。请联系管理员换发。'},status_code=401)
-    return JSONResponse({'detail':'学年码、设备或激活凭证无效，请核对或联系管理员重新授权。'},status_code=403)
+    return JSONResponse({'detail':'四位年度码无效或已过期，请核对或联系管理员。'},status_code=403)
 def check(row,pin):
     return bool(row and row['year']==school_year() and row['pin'] and row['failures']<LIMIT and db.valid(pin,row['pin']))
-def encrypt_ink(request,ink):
-    return Fernet(request.cookies[DEVICE]).encrypt(dump(signature(ink)).encode())
+def encrypt_ink(request,ink,uid):
+    return Fernet(browser_key(request,uid)).encrypt(dump(signature(ink)).encode())
 def decrypt_ink(c,u,request):
     blob=c.execute('SELECT ink FROM staff_keys WHERE uid=?',(u['id'],)).fetchone()[0]
     require(blob,'请先登记签名。')
-    try:return signature(json.loads(Fernet(request.cookies[DEVICE]).decrypt(blob)))
-    except InvalidToken:raise HTTPException(403,'设备核验失败，请重新绑定。')
+    require(u.get('can_reuse'),'请在登记签名的浏览器使用常用签名，或为本次重新签名。')
+    try:return signature(json.loads(Fernet(browser_key(request,u['id'])).decrypt(blob)))
+    except InvalidToken:raise HTTPException(403,'原浏览器签名不可用，请为本次重新签名。')
 class Strict(BaseModel):
     model_config=ConfigDict(extra='forbid')
 class Number(Strict):
@@ -127,8 +162,6 @@ class Grant(Strict):
     year:int
 class PIN(Strict):
     pin:str=Field(pattern=r'^[0-9]{4}$')
-class Entry(PIN):
-    activation:str=Field(default='',max_length=64)
 class Autograph(Strict):
     ink:list
     consent:bool
@@ -168,20 +201,21 @@ def register(app):
             require(x.year==school_year(),'学年有变，请刷新后签发。')
             return issue(c,uid,u,x.mode)
     @app.post('/api/teacher/enter')
-    def enter(request:Request,x:Entry):
+    def enter(request:Request,x:PIN):
         now=int(time.time())
-        secret=request.cookies.get(DEVICE,'')
         with db.connect(True) as c:
             lim=limited(c,request)
-            where=('activation=? AND deadline>? AND device IS NULL',(db.digest(x.activation.strip()),now)) if x.activation else ('device=?',(db.digest(secret),))
+            y=school_year()
+            tag=tag_for(index_key(c),y,x.pin)
             r=c.execute("""SELECT k.* FROM staff_keys k JOIN users u ON u.id=k.uid JOIN user_roles a
-               ON a.user_id=u.id WHERE a.role='teacher' AND u.active=1 AND """+where[0],where[1]).fetchone()
-            if not check(r,x.pin):return reject(c,request,r,lim)
-            if x.activation:
+                ON a.user_id=u.id WHERE a.role='teacher' AND u.active=1 AND k.year=? AND k.code_tag=?""",(y,tag)).fetchone()
+            if not check(r,x.pin):return reject(c,request,None,lim)
+            # 登录不依赖已绑定设备。旧签名不会因换浏览器而清除或被自动带走。
+            secret=browser_key(request,r['uid'])
+            if not r['ink'] or db.digest(secret)!=r['device']:
                 secret=Fernet.generate_key().decode()
-                c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL,device=? WHERE uid=?',(db.digest(secret),r['uid']))
-                audit(c,r['uid'],r['uid'],r['year'],'首次绑定')
-            c.execute('UPDATE staff_keys SET failures=0 WHERE uid=?',(r['uid'],))
+            if not r['ink']:
+                c.execute('UPDATE staff_keys SET device=? WHERE uid=?',(db.digest(secret),r['uid']))
             token=secrets.token_urlsafe(32)
             life=min(3600,end(r['year'])-now)
             c.execute('DELETE FROM sessions WHERE token=? OR expires<=?',(db.digest(request.cookies.get(db.COOKIE,'')),now))
@@ -191,15 +225,15 @@ def register(app):
             audit(c,r['uid'],r['uid'],r['year'],'登录')
             res=JSONResponse({'ok':True})
             opts=dict(httponly=True,samesite='strict',secure=os.getenv('PE_SECURE')=='1')
-            res.set_cookie(DEVICE,secret,max_age=365*86400,**opts)
+            res.set_cookie(device_name(r['uid']),secret,max_age=365*86400,**opts)
             res.set_cookie(db.COOKIE,token,max_age=life,**opts)
             return res
     @app.post('/api/teacher/autograph')
     def sign(request:Request,x:Autograph):
         with db.connect(True) as c:
             u=db.current(c,request,['teacher'])
-            require(u.get('by_code') and not u['signed'] and x.consent,'初次登记须由教师本人确认。重置签名请联系管理员重新绑定。')
-            c.execute('UPDATE staff_keys SET ink=?,registered=? WHERE uid=?',(encrypt_ink(request,x.ink),db.now(),u['id']))
+            require(u.get('by_code') and not u['signed'] and x.consent,'初次登记须由教师本人确认。重置常用签名请联系管理员。')
+            c.execute('UPDATE staff_keys SET ink=?,registered=? WHERE uid=?',(encrypt_ink(request,x.ink,u['id']),db.now(),u['id']))
             audit(c,u['id'],u['id'],u['year'],'本人登记签名')
             return {'ok':True}
     @app.post('/api/teacher/confirm-sign/{rid}')
@@ -207,7 +241,7 @@ def register(app):
         import teaching, course_runs
         with db.connect(True) as c:
             u=db.current(c,request,['teacher'])
-            require(u.get('by_code'),'需使用学年码登录。')
+            require(u.get('by_code'),'需使用年度码登录。')
             t=teaching.details(c,u,rid)
             course_runs.check(t,x.revision)
             require(t['can_write'] and t['report']['ready'],'仅可确认本人的待提交报告。')

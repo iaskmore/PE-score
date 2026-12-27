@@ -76,8 +76,8 @@ def mobile(c,x,state):
     u=dict(u,roles=db.role_list(c,j['uid']))
     key=None
     if u['role']=='teacher' and faculty.relevant(c,u['id']):
-        key=c.execute("""SELECT k.* FROM staff_keys k JOIN teacher_sessions t ON t.device=k.device
-            WHERE k.uid=? AND t.token=?""",(u['id'],j['session'])).fetchone()
+        key=c.execute("""SELECT k.* FROM staff_keys k JOIN teacher_sessions t ON t.token=?
+            WHERE k.uid=? AND k.code_tag IS NOT NULL""",(j['session'],u['id'])).fetchone()
         assert_live(key and key['year']==faculty.school_year() and key['pin'] and key['failures']<faculty.LIMIT
                     and bool(key['ink'])==(j['kind']!='enroll'))
         u.update(by_code=True,signed=bool(key['ink']),roles=['teacher'])
@@ -161,7 +161,7 @@ def register(app,task_action):
             assert_live(j['kind']=='enroll' and j['state']=='transfer')
             check_context(c,u,j)
             c.execute('UPDATE staff_keys SET ink=?,registered=? WHERE uid=? AND ink IS NULL',
-                      (faculty.encrypt_ink(request,ink),db.now(),u['id']))
+                      (faculty.encrypt_ink(request,ink,u['id']),db.now(),u['id']))
             faculty.audit(c,u['id'],u['id'],u['year'],'本人扫码登记签名')
             c.execute("UPDATE mobile_signs SET transfer=NULL,state='done' WHERE session=?",(sid,))
             return dict(state='done',receipt=ink)

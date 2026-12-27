@@ -72,6 +72,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   try{
     if(offlineSet){await openPreview('27D53141');return}
     const status=await (await fetch('/api/status',{cache:'no-store'})).json()
+    if(!status.demo&&!location.hash){location.replace('/self.html');return}
     trialMode=status.demo
     if(status.demo)$('#mode').textContent='模拟试用'
     const code=new URLSearchParams(location.search).get('preview')

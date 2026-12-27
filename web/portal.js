@@ -1,8 +1,8 @@
 'use strict'
 const publishedText=a=>a.common?'全课自评 '+a.received+' 份':pilotSix(a.code)&&!a.published?'全课自评待发布':'自评 '+a.published+'/'+a.class_count+' 班'
-const pilotSix=code=>['27D52941','27D5874a','27D5484a','27D52580','27D81040','27D51340'].includes(code)
+const pilotSix=code=>!demo||['27D52941','27D5874a','27D5484a','27D52580','27D81040','27D51340'].includes(code)
 let authList=null,pollList=null,decisionQueue=[]
-const codeInput=()=>`<label class="keyField">四位学年码<input type="password" inputmode="numeric" autocomplete="off" name="pin" pattern="[0-9]{4}" minlength="4" maxlength="4" required placeholder="· · · ·" aria-label="四位学年码"></label>`
+const codeInput=()=>`<label class="keyField">四位年度码<input type="password" inputmode="numeric" autocomplete="off" name="pin" pattern="[0-9]{4}" minlength="4" maxlength="4" required placeholder="· · · ·" aria-label="四位年度码"></label>`
 function loginCard(manager){
   return `<section class="entry staffEntry" aria-labelledby="entryTitle">
     <div class="between"><h2 id="entryTitle">${manager?'管理与审批':'教师登录'}</h2>
@@ -14,11 +14,8 @@ function loginCard(manager){
       ${err()}<button class="btn primary long"><span>登录系统</span>${icon('ArrowRight',20)}</button></form>
       ${demo&&!wifi?`<div class="tryStaff"><small>模拟体验</small>${['admin','office','dept'].map(k=>link(roles[k],'switch','',`data-id="${k}"`)).join('')}</div>`:''}`:
       `<form id="portalEntry" class="stack">${codeInput()}
-      <details class="firstVisit"><summary>首次登录 · 激活此浏览器</summary>
-        <label>一次性激活凭证<input name="activation" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="粘贴管理员单独发放的凭证"></label>
-        <small>一人绑定一个个人浏览器，请勿共用。换设备或清除浏览器数据后，请联系管理员重新绑定。</small></details>
       ${err()}<button class="btn primary long">进入我的课程 ${icon('ArrowRight',20)}</button></form>`}
-    <a class="studentLink" href="/self.html"><span class="capMark">${icon('GraduationCap',23)}</span><span><strong>学生匿名评价</strong><small>凭管理员发放的匿名码进入</small></span>${icon('ChevronRight',18)}</a>
+    <a class="studentLink" href="/self.html"><span class="capMark">${icon('GraduationCap',23)}</span><span><strong>学生匿名调查</strong><small>无需登录，选择所学课程直接填写</small></span>${icon('ChevronRight',18)}</a>
   </section>`
 }
 function inkBox(){
@@ -46,6 +43,11 @@ function savedSign(){
     <label>提交说明（选填）<input name="note" maxlength="180"></label>${codeInput()}
     <label class="accept"><input required type="checkbox">确认使用本人所选签名，仅签署当前版本的报告。</label>
     <p class="subtext">提交后成绩和分析将锁定，修改需要解锁并重新签批。</p>${saveBtn('签名提交')}</form>`,'signDialog')
+  if(!user.can_reuse){
+    const form=$('#portalSign')
+    form.elements.method.querySelector('[value="saved"]').remove()
+    form.querySelector('.freshInk').hidden=false
+  }
   bindInk()
 }
 function changeBlock(t){
@@ -93,10 +95,10 @@ async function portalTools(tab){
         <div class="annualHead"><label>学年或学期<select id="facultyPeriod">${annual.groups.map(g=>opt(g.key,g.label,previous)).join('')}</select></label><p id="facultyStats" aria-live="polite"></p></div>
         <div class="annualChoice"><div><b>教师成绩模板</b><p>可逐人分发。每位教师每门课一份空表，教师也能自行下载。</p></div>
           ${btn('导出教师模板包','portalTemplates','FileDown','primary')}</div>
-        <div class="annualChoice"><div><b>登录凭证 · 管理员专用</b><p id="facultyKeyHint"></p></div>
+        <div class="annualChoice"><div><b>年度码 · 管理员专用</b><p id="facultyKeyHint"></p></div>
           ${btn('批量签发与导出','portalKeys','KeyRound')}</div>
       </section>`:''}
-      <p class="subtext">工号跟随本人。每年 9 月 1 日旧码到期，需重新签发。首次登录请单独交付激活凭证。教师只能管理本人所授班级。</p>
+      <p class="subtext">工号跟随本人。每年 9 月 1 日旧码到期，需重新签发。请将四位年度码单独交给本人。教师只能管理本人所授班级。</p>
       <div class="overflow"><table class="staffGrid"><thead><tr><th>姓名 / 工号</th><th>授课与班数</th><th>授权情况</th><th>签名</th><th>操作</th></tr></thead>
       <tbody>${rows.map(personRow).join('')}</tbody></table></div></section>`
     if(annual.groups.length){
@@ -109,8 +111,8 @@ async function portalTools(tab){
     pollList=data
     box.innerHTML=`<section class="paper section">
       <div class="between"><h2>全课匿名问卷</h2>${data.available.length?btn('开通问卷','portalNewPoll','Plus','primary'):''}</div>
-      <p class="subtext">六门课按课程汇总，不收姓名、学号、班级或任课教师。修读学生完全相同的课程可以共用一次扫码。收卷后由管理员发布，自动同步到各位教师的报告。</p>
-      ${data.groups.map(pollRow).join('')||empty('暂无问卷',data.available.length?'开通后会生成二维码和一次性匿名码。':'请先在教学班管理配置本学期的六门课程。')}</section>`
+      <p class="subtext">学生从同一入口选择课程，无需登录。每门课单独回收、发布，汇总结果同步到本课所有教师的报告。</p>
+      ${data.groups.map(pollRow).join('')||empty('暂无问卷',data.available.length?'勾选课程即可开放学生入口。':'请先在教学班管理配置本学期的课程。')}</section>`
   }
 }
 function facultyScope(){
@@ -126,13 +128,13 @@ function showFacultyScope(){
     area.innerHTML=assigned.has(uid)?link('下载个人模板','portalTemplates','FileDown','data-id="'+uid+'"'):''
   }
   $('#facultyKeyHint').textContent=g.allow_issue?
-      count('issue')+' 人可签发，'+count('resend')+' 人待激活。下载模板不会变更登录码。':'本期仅供导出模板。请在本学年开放的课程中签发。'
+      count('issue')+' 人可签发，'+count('resend')+' 人已签发。下载模板不会变更登录码。':'本期仅供导出模板。请在本学年开放的课程中签发。'
   $('[data-do="portalKeys"]').disabled=!g.allow_issue||!count('issue')&&!count('resend')
 }
 function facultyBatchForm(g){
-  const modes=[['issue','签发新码'],['resend','补发未激活凭证']].filter(([mode])=>g.people.some(p=>p.mode===mode))
+  const modes=[['issue','签发新码'],['resend','换发年度码（旧码作废）']].filter(([mode])=>g.people.some(p=>p.mode===mode))
   if(!g.allow_issue||!modes.length)throw Error('本期暂无可批量签发的教师。')
-  popup('批量签发教师登录凭证',`<form id="portalBatch" class="stack">
+  popup('批量签发教师年度码',`<form id="portalBatch" class="stack">
     <div class="between"><b>${e(g.label)}</b><select aria-label="签发方式" name="mode">${modes.map(([m,text])=>opt(m,text,modes[0][0])).join('')}</select></div>
     <div id="keyPeople"></div>
     <label class="accept"><input type="checkbox" name="confirmed" required>我已核对所选教师、工号及授课班级。凭证表仅供管理员保管，每次只发本人信息。</label>
@@ -141,9 +143,9 @@ function facultyBatchForm(g){
   form.group=g
   function draw(){
     const mode=form.elements.mode.value,rows=g.people.filter(p=>p.mode===mode)
-    const note=mode==='resend'?'所选教师原有的未激活凭证和登录码将立即失效。':'跳过已签发、已绑定、冻结和撤销的当年账号。跨学年续发保留设备与签名。'
+    const note=mode==='resend'?'换发后，所选教师原有的年度码立即失效，需重新登录。':'跳过已签发、冻结和撤销的当年账号，续发保留已登记签名。'
     form.elements.confirmed.checked=false
-    box.innerHTML=`<p class="subtext">${note} 首次激活凭证在 24 小时内有效，最晚至本学年结束。</p>
+    box.innerHTML=`<p class="subtext">${note} 本学年 8 月 31 日结束后失效。</p>
       ${rows.some(p=>p.temporary)?'<p class="tempNumbers">pe26t 开头为临时工号，更正工号后须重新授权。</p>':''}
       <div class="keyList"><label class="accept"><input type="checkbox" id="allFaculty" checked>全选　本次可选 ${rows.length} 人</label>
       ${rows.map(p=>`<label class="personSelect"><input type="checkbox" name="people" value="${p.id}" ${mode==='issue'?'checked':''}>
@@ -155,7 +157,7 @@ function facultyBatchForm(g){
       const n=choices.filter(x=>x.checked).length
       all.checked=n===choices.length;all.indeterminate=n>0&&!all.checked
       submit.disabled=!n
-      submit.textContent=(mode==='resend'?'补发':'签发')+' '+n+' 人并下载 Excel'
+      submit.textContent=(mode==='resend'?'换发':'签发')+' '+n+' 人并下载 Excel'
     }
     all.onchange=()=>{for(const el of choices)el.checked=all.checked;update()}
     for(const el of choices)el.onchange=update
@@ -186,9 +188,9 @@ async function submitFacultyBatch(form){
     if(form.isConnected)$('#keyProgress').textContent=''
   }
   if(!form.isConnected||!modal.open||session!==activeSession||user?.role!=='admin')return
-  popup('已签发 '+ids.length+' 位教师的登录凭证',`<div class="stack">
+  popup('已签发 '+ids.length+' 位教师的年度码',`<div class="stack">
     <p>已请求下载管理员专用 Excel。请先确认文件已保存，再关闭此窗口。关闭后无法调取本批明文。</p>
-    <p class="tempNumbers">请将四位码与首次激活凭证分别交给本人，勿转发整表。</p>
+    <p class="tempNumbers">请将四位年度码私下交给本人，勿转发整表。</p>
     <div class="end"><button class="btn" id="keyRetry">再次下载本批 Excel</button>${btn('已保存','close','','primary')}</div></div>`)
   const save=()=>{
     if(!modal.open||activeSession!==session||user?.role!=='admin')return
@@ -205,24 +207,24 @@ async function submitFacultyBatch(form){
 function personRow(p){
   const loads=p.loads.filter(x=>pilotSix(x.code))
   const before=p.year&&p.year!==authList.year
-  const state=!p.active?'已停用':!p.enabled?'待授权':before?'学年到期':p.failures>=5?'已冻结':p.bound?'已绑定':p.deadline*1000<Date.now()?'激活已过期':'待激活'
+  const state=!p.active?'已停用':!p.enabled?'待授权':before?'学年到期':p.failures>=5?'已冻结':'已签发'
   const doKey=(t,mode)=>btn(t,'portalGrant','','link',`data-id="${p.id}" data-mode="${mode}"`)
   return `<tr><td><b>${e(p.name)}</b><small>${e(p.username)}</small>${/^pe26t\d+$/i.test(p.username)?doKey('核对正式工号','number'):''}</td>
     <td>${(loads.length?loads:p.loads).map(x=>`<span title="${e(x.term)}">${e(x.title)} · ${x.n} 个班 <small>${e(x.term)}</small></span>`).join('')||'暂无授课'}<div data-teacher="${p.id}"></div></td>
     <td>${state}</td><td>${p.registered?'已登记':'未登记'}</td>
-    <td>${p.active?doKey(p.enabled?'换发学年码':'签发学年码','issue')+(p.bound?doKey('换设备','replace'):'')+(p.enabled?doKey('撤销','revoke'):''):'—'}</td></tr>`
+    <td>${p.active?doKey(p.enabled?'换发年度码':'签发年度码','issue')+(p.registered?doKey('重置签名','replace'):'')+(p.enabled?doKey('撤销','revoke'):''):'—'}</td></tr>`
 }
 function grantForm(p,mode){
   const number=mode==='number'
-  const msg={number:'请与人事名单核对。临时编号只能更正一次，保留课程与报告关联，并撤销原授权。',issue:p.bound?'旧学年码立即失效，保留当前绑定和已登记签名。':'请先核对本人身份。新凭证仅显示一次，原码立即失效。',replace:'解除原设备、清除可复用签名，生成新凭证。本人须重新激活并手写签名。',revoke:'立即退出教师端、解除设备绑定并清除可复用签名。已签批材料将保留。'}
-  popup({number:'核对正式工号',issue:'签发学年码',replace:'更换绑定设备',revoke:'撤销教师授权'}[mode],`<form id="portalGrant" data-id="${p.id}" data-mode="${mode}" class="stack">
+  const msg={number:'请与人事名单核对。临时编号只能更正一次，保留课程与报告关联，并撤销原授权。',issue:'请核对身份。新码仅显示一次，原码立即失效，保留已登记签名。',replace:'清除常用签名并换发年度码。本人下次登录须重新登记签名。',revoke:'立即退出教师端、作废年度码并清除可复用签名。已签批材料将保留。'}
+  popup({number:'核对正式工号',issue:'签发年度码',replace:'重置常用签名',revoke:'撤销教师授权'}[mode],`<form id="portalGrant" data-id="${p.id}" data-mode="${mode}" class="stack">
    <b>${e(p.name)} · ${e(p.username)} · ${authList.year}–${authList.year+1} 学年</b><p>${msg[mode]}</p>
    ${number?field('staff_number','正式工号','请保留前导零')+field('repeat','再次输入工号'):''}${saveBtn('确认')}</form>`)
 }
 function granted(p,res){
   popup('授权成功 · 仅显示一次',`<div class="stack"><b>${e(p.name)} · ${e(p.username)} · ${res.year}–${res.year+1} 学年</b>
-    <div class="keyResult"><small>四位学年码</small><strong>${e(res.pin)}</strong></div>
-    ${res.activation?`<label>一次性激活凭证 · 24 小时内有效<input readonly value="${e(res.activation)}"></label><p>请核实身份，分别私下交付。首次登录时展开“激活此浏览器”，在本人常用设备粘贴凭证。</p>`:'<p>请将新码单独交给本人，在原浏览器登录即可继续使用已登记签名。</p>'}
+    <div class="keyResult"><small>四位年度码</small><strong>${e(res.pin)}</strong></div>
+    <p>有效期至 ${res.year+1} 年 8 月 31 日。请私下交给本人，首次登录即可登记签名。</p>
     ${btn('我已妥善记录','close','','primary long')}</div>`)
 }
 function pollRow(r){
@@ -230,7 +232,7 @@ function pollRow(r){
   const active=r.status==='open'
   return `<article class="portalRow" data-poll="${r.id}"><div class="between"><div><small>${e(r.term)} · ${e(r.grade)}</small>
     <h3>${r.courses.map(a=>e(a.title)).join('、')}</h3><p>${({open:'回收中',closed:'已收卷，待发布',published:'已发布给任课教师'})[r.status]}　${r.received} / ${r.capacity} 份 · 自评占 ${r.courses[0].ratio}%${active?' · 收卷后查看分布':''}</p></div>
-    <div class="row">${active?command('展示二维码','qr')+(r.received?command('结束回收','close','primary'):command('重发匿名码','reissue','link')+command('撤销问卷','cancel','link')):r.status==='closed'?command('发布汇总','publish','primary'):''}</div></div>
+    <div class="row">${active?command('展示二维码','qr')+(r.received?command('结束回收','close','primary'):(r.direct?'':command('重发匿名码','reissue','link'))+command('撤销问卷','cancel','link')):r.status==='closed'?command('发布汇总','publish','primary'):''}</div></div>
     ${r.received&&!active?`<details><summary>查看各课程五档分布</summary>${r.courses.map(a=>`<h3>${e(a.title)}</h3>
     <div class="overflow"><table><thead><tr><th>目标</th>${['完全实现','较好实现','基本实现','较差实现','完全没实现','自评值'].map(n=>'<th>'+n+'</th>').join('')}</tr></thead>
     <tbody>${a.summary.counts.map((values,i)=>`<tr><td>${e(a.questions[i].label)} · ${e(a.questions[i].topic)}</td>${values.map(v=>`<td>${v}</td>`).join('')}<td>${g(a.summary.values[i])}</td></tr>`).join('')}</tbody></table></div>`).join('')}</details>`:''}</article>`
@@ -243,29 +245,30 @@ function newPoll(pick){
   popup('开通全课匿名问卷',`<form class="stack" id="portalNewPoll">
     <label>学期<select name="semester">${terms.map(t=>opt(t,t,first.term)).join('')}</select></label>
     <div id="available"></div>
-    <div class="pair"><label>匿名码数量<input type="number" name="capacity" min="1" max="3000" required></label>
+    <div>
       <label>学生自评占比（%）<input type="number" name="ratio" value="20" min="0.01" max="99.99" step="0.01" required></label></div>
-    <label class="accept"><input type="checkbox" required>我已核对年级、人数，所选课程均由同一批学生修读。</label>
-    ${saveBtn('生成二维码与匿名码')}</form>`,'wide')
+    <label class="accept"><input type="checkbox" required>我已核对各门课的年级和人数，确认开放。</label>
+    ${saveBtn('开放所选课程')}</form>`,'wide')
   const form=$('#portalNewPoll')
   const draw=()=>{
     const chosen=data.filter(x=>x.term===form.elements.semester.value)
     const a=chosen.find(x=>x.id==pick)||chosen[0]
-    $('#available').innerHTML=`<p class="subtext">可多选。展开题目核对学生看到的内容。</p>${chosen.map(x=>`<div class="pollChoice">
-       <label class="accept"><input type="checkbox" name="courses" value="${x.id}" ${x.id===a.id?'checked':''}>${e(x.title)} · ${e(x.grade||'待配置年级')} · ${x.capacity||'待核'} 人</label>
+    $('#available').innerHTML=`<p class="subtext">可多选，每门课按各自修读人数收卷。展开题目可预览问卷。</p>${chosen.map(x=>`<div class="pollChoice">
+       <label class="accept"><input type="checkbox" name="courses" ${x.grade?"":"disabled"} value="${x.id}" ${x.id===a.id?'checked':''}>${e(x.title)} · ${e(x.grade||'待配置年级')} · ${x.capacity||'待核'} 人</label>
+       ${x.capacity?'':`<label>修读人数<input type="number" name="size-${x.id}" min="1" max="3000"></label>`}
        <details><summary>${x.questions.length} 题</summary>${x.questions.map((q,i)=>`<p>L${i+1}　${e(q)}</p>`).join('')}</details></div>`).join('')}`
-    form.elements.capacity.value=a.capacity||''
+
   }
   form.elements.semester.onchange=draw
   draw()
 }
 async function showTickets(r){
   const local=/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(r.url)
-  popup('学生匿名评价入口',`<div class="stack">
+  popup('学生匿名调查入口',`<div class="stack">
     <p>${e(r.grade)} · ${r.courses.map(x=>e(x.title)).join('、')}</p>
-    ${local?'<p class="warning">当前链接仅本机可用。手机扫码请在同网试用或校园 HTTPS 站点开通。</p>':''}
+    ${local?'<p class="warning">当前链接仅本机可用。手机扫码请使用校园 HTTPS 站点。</p>':''}
     <img id="wholeQR" width="180" height="180" alt="共用问卷入口"><input aria-label="问卷链接" value="${e(r.url)}" readonly>
-    <p>共用入口，另给每人随机发放一个匿名码。请勿记录领取人，勿把整份码表发到群里。</p>
+    <p>${r.direct?'学生扫码后选择所学课程，逐门提交。仅限同一浏览器每门课一次，请将入口发给修读学生。':'请向每人随机发放一个匿名码。'}</p>
     ${r.tickets?`<p class="hint">本次生成 ${r.tickets.length} 个匿名码。明文只提供一次，请立即下载。</p><a class="btn primary long" id="saveTickets" download="匿名码-${r.id}.txt">下载匿名码清单</a>`:''}
     ${btn('完成','close')}</div>`)
   const qr=$('#wholeQR')
@@ -287,7 +290,7 @@ async function showTickets(r){
 function pollAction(r,mode){
   if(mode==='qr')return showTickets(r)
   const labels={close:'结束回收',cancel:'撤销问卷',publish:'发布汇总',reissue:'重发匿名码'}
-  const desc={close:'未使用的匿名码将失效。收卷后请核对分布，再发布给教师。',cancel:'撤销后入口和全部匿名码立即失效。',publish:'将按课程发布给全部对应教师，自动参与各目标的合成。发布后本轮数据锁定。',reissue:'全部旧码失效，请重新下载并分发。'}
+  const desc={close:'本轮停止接收答卷。请核对分布后再发布给教师。',cancel:'撤销后该问卷立即关闭。',publish:'将按课程发布给全部对应教师，自动参与各目标的合成。发布后本轮数据锁定。',reissue:'全部旧码失效，请重新下载并分发。'}
   popup(labels[mode],`<form id="portalPoll" class="stack" data-mode="${mode}" data-id="${r.id}">
     <b>${r.courses.map(c=>e(c.title)).join('、')}</b><p>有效问卷 ${r.received} / ${r.capacity} 份。${desc[mode]}</p>
     ${mode==='close'&&r.received<r.capacity?'<label class="accept"><input type="checkbox" name="partial" required>已核对未收齐的情况，仅按实际回收数计算。</label>':''}
@@ -334,8 +337,7 @@ async function portalSubmit(form,data){
   switch(form.id){
     case 'portalBatch':return submitFacultyBatch(form)
     case 'portalEntry':
-      try{await req('teacher/enter',{pin:data.pin,activation:data.activation.trim()})}
-      catch(ex){$('details',form).open=true;throw ex}
+      await req('teacher/enter',{pin:data.pin})
       reset();return start()
     case 'portalEnroll':
       await req('teacher/autograph',{ink:signData,consent:true});signData=[];return start()
@@ -366,8 +368,12 @@ async function portalSubmit(form,data){
       const ids=new FormData(form).getAll('courses').map(Number)
       const first=pollList.available.find(x=>x.id===ids[0])
       if(!first)throw Error('请选择至少一门课程。')
-      const r=await req('admin/whole-polls',{term:first.term,grade:first.grade,capacity:+data.capacity,ratio:+data.ratio,ids})
-      await showTickets(r);return portalTools('polls')
+      const selected=pollList.available.filter(x=>ids.includes(x.id))
+      const courses=selected.map(q=>({id:q.id,grade:q.grade,capacity:q.capacity||Number(data['size-'+q.id])}))
+      if(courses.some(q=>!q.capacity))throw Error('请补充所选课程的修读人数。')
+      const r=await req('admin/whole-polls/direct',{term:first.term,ratio:+data.ratio,courses})
+      await showTickets({...r.first,courses:selected,grade:[...new Set(selected.map(q=>q.grade))].join('、')})
+      return portalTools('polls')
     }
     case 'portalPoll':{
       const v=pollList.groups.find(x=>x.id==id)

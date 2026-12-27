@@ -11,14 +11,14 @@ def client():
     return TestClient(app,headers={'X-Course-App':'1'})
 def grant(admin,uid,mode='issue'):
     return ok(admin.post('/api/admin/faculty/'+str(uid),json=dict(year=school_year(),mode=mode)))
-def login(who,pin,activation=''):
-    ok(who.post(ENTRY,json=dict(pin=pin,activation=activation)))
+def login(who,pin):
+    ok(who.post(ENTRY,json=dict(pin=pin)))
     who.headers.pop('X-Session',None)
     me=ok(who.get('/api/me'));who.headers['X-Session']=me['session']
     return me
 def ready(admin,teacher,uid):
     issued=grant(admin,uid)
-    login(teacher,issued['pin'],issued['activation'])
+    login(teacher,issued['pin'])
     ok(teacher.post(SIGN,json=dict(ink=INK,consent=True)))
     return issued['pin']
 def signed(who,root,pin):

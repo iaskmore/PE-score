@@ -114,7 +114,7 @@ function semesterPicker(){
         view='runs';term=s.terms.length===1?s.terms[0]:'';search=status=''
         if(result.initial.length){
           $('#modalTitle').textContent='导入完成'
-          brief.textContent=message+' 任课教师请在“教师授权”签发学年码。'
+          brief.textContent=message+' 任课教师请在“教师授权”签发年度码。'
           body.innerHTML=activationList(result.initial)
           copyHandlers(result.initial)
           $('.termFoot',box).innerHTML=btn('完成','close','','primary')
