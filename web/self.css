@@ -1,0 +1,261 @@
+:root{--paper:#f5f7f4;--white:#fff;--ink:#112f31;--green:#006957;--sub:#536961;--line:#dbe4df;--pale:#e8f4ee;--fire:#98491e;--shade:0 2px 4px #153a3105,0 8px 20px #153a3103}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px;background:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.65 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,textarea,input{font:inherit;color:inherit}
+button{border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default;opacity:.45}
+a{color:var(--green)}
+button:focus-visible,textarea:focus-visible,summary:focus-visible,input:focus-visible+span{outline:3px solid #0c8575;outline-offset:3px}
+h1:focus{outline:0}
+h1,h2,h3,p,fieldset{margin:0}
+h1,h2,h3,strong,b{font-weight:650}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.24;letter-spacing:-.04em}
+h2{font-size:22px;line-height:1.4}
+p{color:var(--sub)}
+svg{width:1.24em;height:1.24em;vertical-align:middle;flex:none}
+.wide{max-width:1032px;margin:0 auto;width:calc(100% - 80px)}
+.mast{background:var(--white);border-bottom:1px solid var(--line)}
+.bar,.head,.tools,.row,.foot,.pageEnd,.courseHeader,.qline,.navBtns,.subnav,.reviewHead,.auditTop,.auditBtn,.heroFoot{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bar{height:82px}
+.brand{display:flex;gap:12px;align-items:center;text-align:left;font-size:18px;line-height:1.35;font-weight:680;letter-spacing:.04em}
+.brand small{display:block;font-size:12px;letter-spacing:.04em;color:var(--sub);font-weight:450;margin-top:3px}
+.tabs{display:flex;gap:2px;background:#eef2ef;padding:4px;border-radius:12px}
+.tabs button{font-size:14px;font-weight:570;line-height:1.3;color:var(--sub);padding:10px 21px;border-radius:9px}
+.tabs button[aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 5px #193e3020}
+.head{padding:46px 0 32px;align-items:flex-end}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.02em;color:var(--green);font-weight:580;margin-bottom:12px}
+.eyebrow:before{content:"";width:22px;height:3px;border-radius:2px;background:currentColor}
+.lead{font-size:16px;margin-top:13px;max-width:720px}
+.count{min-width:162px;font-size:14px;color:var(--sub);padding:0 0 4px}
+.count strong{font:550 29px/1.3 "Avenir Next",system-ui,sans-serif;letter-spacing:-1px;color:var(--green)}
+.count b{font-weight:500}
+.track{width:100%;height:5px;border-radius:6px;background:#dce7e1;overflow:hidden;margin-top:8px}
+.track span{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .22s}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card,.sheet,.audit,.checkcard{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shade)}
+.card{display:flex;flex-direction:column;text-align:left;align-items:stretch;padding:22px 24px 23px;transition:box-shadow .16s,transform .16s,border-color .16s;position:relative}
+.card .row{font-size:13px;color:var(--sub)}
+.index{font:580 16px/1.25 "Avenir Next",system-ui,sans-serif;letter-spacing:.08em;color:var(--green)}
+.card h2{margin:24px 0 6px;font-size:24px;letter-spacing:-.01em}
+.card p{font-size:14px}
+.card .courseHeader{gap:4px;align-items:baseline}
+.go{display:grid;background:var(--paper);border-radius:100%;color:var(--green);height:34px;width:34px;place-items:center;transition:background .16s,color .16s;position:absolute;bottom:48px;right:22px}
+.card.done{background:#f8fffc;border-color:#aacfc3}
+.state{display:flex;gap:5px;align-items:center}
+.done .state{color:var(--green)}
+.foot{padding:28px 0 16px}
+.tip{font-size:14px;color:var(--sub);display:flex;align-items:center;gap:9px}
+.tip svg{color:var(--green)}
+.primary,.outline,.back,.link,.minor{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:580;line-height:1.35}
+.primary,.outline,.minor{padding:14px 24px;min-height:49px;border-radius:12px;font-size:16px;flex:none}
+.primary{background:var(--green);color:white}
+.outline{background:white;color:var(--ink);border:1px solid #c8d8d2}
+.minor{padding:10px 14px;background:var(--pale);color:var(--green);font-size:14px;min-height:42px}
+.foot .primary{min-width:174px}
+.back,.link{color:var(--green);font-size:14px;min-height:42px;gap:6px}
+.pageEnd{border-top:1px solid var(--line);color:#667972;font-size:13px;padding:19px 0 26px;margin-top:22px}
+.subnav{padding:13px 0;font-size:14px;color:var(--sub)}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:#fff0db;min-height:clamp(212px,29vw,294px);display:flex;align-items:center}
+.hero:before{content:'';position:absolute;inset:0 0 0 auto;width:62%;background-image:var(--art);background-size:cover;background-position:center;z-index:-2}
+.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#fff4e3 5%,#fff2dc 38%,#fff2dc00 53%);z-index:-1}
+.heroBody{padding:26px 0 28px 36px;width:40%}
+.heroBody .eyebrow{margin-bottom:16px;font-size:14px;color:#78582b}
+.hero h1{font-size:clamp(33px,4.2vw,45px)}
+.hero p{margin:9px 0 23px;font-size:15px;color:#4f594e}
+.heroFoot{gap:14px;justify-content:flex-start}
+.heroFoot .track{margin:0;max-width:136px;background:#e0d8c6}
+.heroFoot b{white-space:nowrap;font-size:14px;color:var(--green)}
+.sheet{margin-top:20px;padding:0 32px}
+.guide{padding:20px 0 18px;font-size:15px;border-bottom:1px solid var(--line);color:#4b635a}
+fieldset{padding:24px 0;border:0;min-width:0;scroll-margin-top:15px}
+fieldset+fieldset{border-top:1px solid var(--line)}
+legend{float:left;display:flex;align-items:flex-start;gap:13px;font-weight:570;font-size:17px;line-height:1.7;width:100%;padding:0 0 16px}
+.n{display:inline-block;flex:none;border-radius:8px;font:610 14px/28px "Avenir Next",system-ui,sans-serif;color:var(--green);background:var(--pale);text-align:center;width:28px}
+.choices{display:grid;clear:both;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-left:41px}
+.choices label{cursor:pointer;position:relative;display:block;min-width:0;touch-action:manipulation}
+.choices input{position:absolute;opacity:0;width:100%;height:100%;margin:0;inset:0;cursor:pointer}
+.choices span{min-height:54px;display:flex;border:1px solid #cfdbd5;border-radius:11px;background:#fdfefd;align-items:center;justify-content:center;gap:7px;font-size:15px;color:#324f44;line-height:1.45}
+.choices em{font:600 13px "Avenir Next",system-ui,sans-serif;color:#547469}
+.choices b{font-weight:500}
+.choices br{display:none}
+.choices input:checked+span{background:var(--green);border-color:var(--green);color:#fff;box-shadow:inset 0 0 0 1px var(--green)}
+.choices input:checked+span em{color:#fff}
+fieldset.error .n{background:#fdefe2;color:var(--fire)}
+.warn{font-size:14px;color:var(--fire);margin:10px 0 0 41px}
+.navBtns{padding:22px 0 8px}
+.checkcard,.audit{padding:26px 30px;margin:0 0 22px}
+.answerlist,.courseReview{list-style:none;padding:0;margin:15px 0 0}
+.answerlist li{display:grid;grid-template-columns:1fr auto;align-items:start;gap:24px;border-top:1px solid var(--line);padding:11px 0}
+.answerlist li b{min-width:128px;text-align:right;color:var(--green)}
+.endCard{text-align:center;margin:55px auto;max-width:660px;padding:62px 24px}
+.endCard svg.check{display:block;margin:0 auto 20px;width:62px;height:62px;color:var(--green)}
+.endCard p{margin:20px 0 26px}
+.anchors{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.anchors button{border:1px solid #d2ded8;min-height:38px;font-size:14px;font-weight:550;line-height:1.2;padding:10px 17px;background:#fff;border-radius:10px}
+.audit .courseReview>li{padding:20px 0;border-top:1px solid var(--line)}
+.auditTop h2{font-size:26px}
+.src{font-size:13px;color:var(--sub);margin-top:4px}
+.target{font-size:14px;color:var(--sub);margin-top:8px}
+.q{font-size:17px;font-weight:530;display:flex;align-items:baseline;margin:9px 0;gap:9px;line-height:1.6}
+.q>span{font-size:13px;color:var(--green);font-weight:600;background:var(--pale);padding:3px 8px;border-radius:5px;flex:none}
+.qline span{color:var(--sub);font-size:13px;white-space:nowrap}
+.qline strong{font-size:16px}
+.qline strong em{font-style:normal;color:var(--green);margin-right:12px}
+details{font-size:14px;color:var(--sub)}
+summary{cursor:pointer;min-height:28px;line-height:2;color:var(--green);width:max-content}
+details p{padding:12px 16px;line-height:1.8;background:var(--paper);margin-top:6px;border-radius:8px}
+.audit textarea{border:1px solid #d2dfd8;resize:vertical;padding:12px 14px;margin:6px 0 0;width:100%;min-height:78px;border-radius:10px;font-size:16px;display:block}
+.notes{border-top:1px solid var(--line);padding-top:18px;display:block;font-size:14px;font-weight:550}
+.auditBtn{margin-top:12px;gap:8px;flex-wrap:wrap}
+.auditBtn small{color:var(--sub);font-size:13px}
+.rule{border-radius:14px;background:#e7efe9;padding:21px 23px;margin-bottom:22px}
+.rule p{font-size:15px;color:#34554b;line-height:1.8}
+.rule p+p{margin-top:5px}
+@media(hover:hover){
+.card:hover{box-shadow:0 8px 22px #10392e0c;transform:translateY(-2px);border-color:#91bcac}
+.card:hover .go{background:var(--green);color:white}
+.primary:hover{background:#005347}
+.choices label:hover input:not(:checked)+span,.outline:hover,.anchors button:hover,.minor:hover{border-color:#478c7e;background:#edf7f3}
+.back:hover,.link:hover{text-decoration:underline}
+}
+@media(max-width:1000px){
+.wide{width:calc(100% - 48px)}
+.grid{gap:14px}
+.card{padding:19px}
+.card p{font-size:13px}
+.card h2{font-size:22px}
+.card .go{right:17px;bottom:46px;width:30px;height:30px}
+.heroBody{padding-left:26px;width:42%}
+.heroBody p{font-size:14px}
+.choices{gap:7px}
+.choices span{font-size:14px}
+.sheet{padding:0 23px}
+}
+@media(max-width:850px){
+.head{padding:32px 0 24px;align-items:start;flex-direction:column;gap:16px}
+.head .count{display:flex;align-items:center;gap:15px;white-space:nowrap;width:100%;padding-bottom:0}
+.head .count .track{margin:0;max-width:200px}
+.head .count strong{font-size:20px}
+.grid{grid-template-columns:repeat(2,1fr)}
+.card h2{margin-top:15px}
+.choices{margin:0}
+.choices span{flex-direction:column;gap:4px;padding:7px 0}
+.heroBody p{max-width:259px}
+.foot{gap:20px}
+.pageEnd{padding:16px 0 28px}
+}
+@media(max-width:670px){
+.wide{width:calc(100% - 32px)}
+.bar{height:68px;gap:5px}
+.brand{gap:6px;font-size:15px;letter-spacing:.01em}
+.brand small{font-size:10px;margin-top:2px;letter-spacing:0}
+.brand img{width:30px;height:auto}
+.tabs{padding:3px;border-radius:10px}
+.tabs button{padding:9px 12px;font-size:13px;border-radius:8px}
+.head{padding:26px 2px 20px;gap:13px}
+.eyebrow{font-size:13px;margin-bottom:10px;gap:7px}
+.eyebrow:before{width:15px}
+.lead{font-size:14px;line-height:1.7;margin-top:10px}
+.head .count .track{max-width:none}
+.grid{gap:11px}
+.card{padding:15px 14px 14px;border-radius:14px}
+.card .row{font-size:12px}
+.card .go{position:static;align-self:end;width:auto;height:auto;background:none;font-size:14px;padding-bottom:3px}
+.index{font-size:14px}
+.card h2{font-size:19px;margin:18px 0 0}
+.card p{display:none}
+.card .courseHeader{gap:0}
+.foot{padding-top:20px;flex-direction:column;align-items:stretch;gap:14px}
+.tip{font-size:13px;line-height:1.55;gap:7px;justify-content:center}
+.pageEnd{font-size:12px;gap:6px;margin-top:16px}
+.primary,.outline{padding:13px 19px;font-size:15px}
+.subnav{padding:6px 0;font-size:13px}
+.hero{min-height:0;display:block;padding-top:48%;border-radius:15px;background:white;border:1px solid var(--line)}
+.hero:before{top:0;width:100%;height:auto;aspect-ratio:2/1;inset:auto 0 auto 0;top:0;background-size:cover}
+.hero:after{display:none}
+.heroBody{padding:16px 18px 15px;width:auto;position:relative;background:white;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;border-radius:14px 14px 0 0}
+.heroBody .eyebrow,.heroBody p{display:none}
+.hero h1{font-size:25px}
+.heroFoot .track{display:none}
+.heroFoot b{font-size:13px}
+.sheet{margin-top:12px;padding:0 16px;border-radius:14px}
+.guide{padding:14px 0;font-size:14px}
+fieldset{padding:20px 0}
+legend{gap:8px;font-size:16px;line-height:1.65;padding-bottom:14px}
+.n{width:23px;font-size:13px;line-height:23px;margin-top:1px;border-radius:6px}
+.choices{gap:6px}
+.choices span{font-size:13px;min-height:75px;gap:5px;line-height:1.35;border-radius:9px}
+.choices br{display:block}
+.choices em{font-size:13px}
+.choices b{text-align:center}
+.warn{margin-left:0}
+.navBtns{gap:7px;padding-top:14px}
+.navBtns button{flex:1;white-space:nowrap}
+.navBtns .primary{flex:1.45}
+.audit,.checkcard{padding:18px 16px;border-radius:14px;margin-bottom:15px}
+.reviewHead h2,.auditTop h2{font-size:21px}
+.auditTop{gap:7px}
+.src{font-size:12px}
+.q{display:block;font-size:16px}
+.q>span{margin-right:6px}
+.qline{gap:6px}
+.qline strong{font-size:15px}
+.qline strong em{margin-right:6px}
+.qline span{font-size:12px}
+.answerlist li{grid-template-columns:1fr;gap:6px;font-size:15px}
+.answerlist li b{text-align:left;font-size:14px}
+.rule{padding:15px 16px;margin-bottom:14px}
+.rule p{font-size:14px}
+.anchors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.anchors button{padding:9px 0}
+.auditBtn .minor{width:100%}
+.endCard{margin:28px auto;padding:34px 16px}
+}
+@media(max-width:370px){
+.wide{width:calc(100% - 24px)}
+.card{padding:13px 11px}
+.card h2{font-size:17px}
+.tabs button{padding:9px 8px}
+.brand small{font-size:9px}
+.brand img{width:25px}
+.pageEnd{font-size:10px}
+.sheet{padding:0 11px}
+.choices{gap:4px}
+.choices span{font-size:12px}
+.navBtns button{padding:11px;font-size:14px}
+.qline strong{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:671px){
+.hero{width:100%;min-height:0;aspect-ratio:100/31}
+}
+@media(min-width:671px) and (max-width:765px){
+.heroBody{padding-top:16px;padding-bottom:16px}
+.heroBody .eyebrow{margin-bottom:9px}
+.heroBody p{margin-bottom:13px}
+}
+@media(max-width:670px){
+.hero{padding-top:49.6%}
+.heroBody{border-radius:0}
+}
+.rule .unit{display:inline-block;padding-right:2px}
+@media print{
+  body,html,.hero{background:none!important}
+  .mast,.navBtns,.subnav,.hero:before,.hero:after,.heroFoot,.auditBtn,.auditTop button,.anchors,.notes,.foot,.go,.checkcard button{display:none!important}
+  .wide{width:100%}
+  .hero{min-height:0;aspect-ratio:auto;padding:0;border:none}
+  .heroBody{width:100%;padding:0 0 16px}
+  .sheet{margin:0;border:0;box-shadow:none;padding:0}
+  fieldset,.courseReview li,.answerlist li{break-inside:avoid}
+  .audit{break-before:page;box-shadow:none;border:0;margin:0;padding:0}
+  .choices input:checked+span,.choices input:checked+span em{color:#000;border-color:#000}
+}
+
+#entry{max-width:514px;margin:clamp(26px,8vw,90px) auto;padding:clamp(24px,4vw,42px)}
+#entry label{display:block;margin:25px 0 12px;font-weight:600}
+#entry input{width:100%;display:block;padding:12px;border-radius:10px;border:1px solid #cadaD3;letter-spacing:.08em;margin-top:9px;font-size:17px}
+#entry input:focus{outline:2px solid var(--green)}
+#entry button{width:100%;justify-content:center;margin-top:12px}
+#entry a{display:block;font-size:14px;margin-top:24px;text-align:center}
+.mast a{text-decoration:none;color:var(--ink)}

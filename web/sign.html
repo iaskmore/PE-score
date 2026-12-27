@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>手机签批 · 体育科学学院</title>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/signature.css">
+<script defer src="/ink.js"></script>
+<script defer src="/sign-mobile.js"></script>
+</head>
+<body class="phoneSheet">
+<main>
+<header><img src="/brand.svg" width="37" alt=""><div><b>体育科学学院</b><small>体育教育（师范）专业</small></div><strong>手机签批</strong></header>
+<section class="phonePaper">
+<p id="demo" hidden>模拟试用，请使用练习笔迹和模拟账号。</p>
+<div id="progress">正在读取本次签批…</div>
+<form id="check" class="stack" hidden>
+<div><small id="who"></small><h1>核验本人身份</h1><p id="how"></p></div>
+<label id="account">本人账号<input name="username" autocomplete="username" autocapitalize="none" maxlength="48"></label>
+<label><span id="prompt">密码</span><input type="password" autocomplete="current-password" name="password" maxlength="128" required></label>
+<button type="submit" class="btn primary long">核验并查看材料</button>
+</form>
+<form id="decide" class="stack" hidden>
+<div><small id="actor"></small><h1 id="subject"></h1><p id="meta"></p></div>
+<div id="brief"></div>
+<details id="read"><summary>核对课程目标与教学分析</summary><div id="content"></div></details>
+<label id="opinion"><span>签批意见（选填）</span><textarea name="note" maxlength="180" rows="2"></textarea></label>
+<div>
+<div class="between"><b>本人签名</b><button class="btn link" data-reset-ink type="button">重签</button></div>
+<div class="pad"><canvas id="ink" width="1500" height="500" aria-label="本人签名"></canvas><span id="inktip">在此手写或上传签名图片</span></div>
+</div>
+<label class="accept"><input type="checkbox" name="consent" required><span id="consent"></span></label>
+<button class="btn primary long" id="go" type="submit" disabled>确认提交</button>
+</form>
+<div class="error" role="alert" id="error" hidden></div>
+</section>
+<footer>二维码限本次操作使用，请勿截图转发。</footer>
+</main>
+</body>
+</html>

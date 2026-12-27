@@ -1,0 +1,57 @@
+.entry #portalEntry{margin-top:24px;gap:17px}
+.keyField input{display:block;height:56px;text-align:center;font-size:26px;letter-spacing:.58em;padding-left:1em;font-variant-numeric:tabular-nums;background:#f4f8f7;border-color:#c6dcd7;color:#064c48;border-radius:13px}
+.keyField input::placeholder{color:#67847f}
+.firstVisit summary,.lockCard summary,.portalRow summary,.pollChoice summary{cursor:pointer;color:#006a5e;font-size:14px;font-weight:600}
+.firstVisit[open] summary{margin-bottom:12px}
+.firstVisit small,.portalRow small,.staffGrid small{display:block;line-height:1.7;color:#57706f}
+.firstVisit small{margin-top:8px}
+.firstSign{max-width:680px;margin:38px auto}
+.firstSign form,.lockCard details,.portalRow details,.portalHelp{margin-top:16px}
+.tryStaff{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}
+.tryStaff .btn{font-size:13px;padding:5px}
+.tryStaff small{color:#587371}
+.accept{display:flex!important;align-items:flex-start;gap:9px;font-weight:500;line-height:1.65}
+.accept input[type=checkbox]{width:18px;height:18px;flex:none;margin:3px 0 0;accent-color:#007467}
+.keyResult{background:#eaf7f2;padding:18px;text-align:center;border-radius:14px}
+.keyResult strong{display:block;font-size:32px;letter-spacing:.4em;padding-left:.4em;color:#085d52}
+.staffGrid td{vertical-align:top;white-space:normal}
+.staffGrid td:first-child{min-width:112px}
+.staffGrid td span{display:block;margin-bottom:5px}
+.staffGrid td:last-child{max-width:260px}
+.staffGrid .btn{font-size:14px;min-height:36px;padding:4px 9px}
+.annualTools{border:1px solid #d7e6e5;border-radius:15px;margin:18px 0;overflow:hidden}
+.annualHead,.annualChoice{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 19px}
+.annualHead{background:#eff7f6}
+.annualHead label{display:flex;align-items:center;gap:12px;white-space:nowrap;min-width:0;margin:0}
+.annualHead select{margin:0;min-width:0;max-width:380px;background:white}
+.annualHead p{font-weight:600;color:#115952;font-size:14px;margin:0}
+.annualChoice+.annualChoice{border-top:1px solid #e1eceb}
+.annualChoice p,.tempNumbers,.personSelect small,#keyProgress{font-size:13px;line-height:1.65;color:#49656d;margin:4px 0 0}
+.annualChoice button{white-space:nowrap}
+.tempNumbers{padding:9px 13px;border-radius:9px;background:#fff5e2;color:#834300}
+#keyProgress:empty{display:none}
+#portalBatch select{width:auto;max-width:100%}
+.keyList{margin-top:12px;border:1px solid #dce9e8;border-radius:12px;max-height:39vh;overflow-y:auto}
+.keyList .accept{position:sticky;top:0;background:#eff7f5;padding:10px 14px;margin:0}
+.keyList .personSelect{display:grid;grid-template-columns:19px minmax(105px,1fr) 3fr auto;align-items:center;gap:10px;margin:0;padding:10px 14px;border-top:1px solid #e1eceb;font-size:14px;cursor:pointer}
+.keyList .personSelect:hover{background:#f7fbfa}
+.personSelect input{height:18px;width:18px;accent-color:#007467;margin:0}
+.personSelect small{display:block;overflow-wrap:anywhere;font-weight:400;margin-top:2px}
+@media(max-width:720px){
+  .annualHead,.annualChoice{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px}
+  .annualHead label{display:grid;gap:6px}
+  .annualHead select{width:100%;max-width:none}
+  .keyList .personSelect{grid-template-columns:18px minmax(0,1fr) auto;gap:4px 10px;padding:12px}
+  .personSelect span:nth-child(3){grid-row:2;grid-column:2/-1}
+  .personSelect>small{grid-column:3;grid-row:1}
+}
+.portalRow,.pollChoice{border-top:1px solid #dfebe8;margin-top:18px;padding:18px 0 4px;overflow-wrap:anywhere}
+.portalRow h3,.pollChoice details,.lockCard p{margin:8px 0}
+.portalRow details h3{margin:19px 0 8px}
+.pollChoice{margin-top:10px;padding-top:12px}
+.pollChoice p{margin-top:10px}
+#wholeQR{margin:0 auto}
+#saveTickets{text-decoration:none}
+.lockCard{border-left:4px solid #148376}
+.lockCard p,.portalRow p{line-height:1.7;font-size:14px;color:#47625f;overflow-wrap:anywhere}
+@media(max-width:660px){.entry #portalEntry{margin-top:15px;gap:13px}.entry h2#entryTitle{font-size:23px}.firstSign{margin-top:12px}.portalRow .row{padding-top:6px}.entry .between>.btn{padding-inline:3px}}

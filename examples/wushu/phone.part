@@ -1,0 +1,70 @@
+  const readTemp=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
+  const keep=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}}
+  const trial=location.hash.slice(1)||readTemp('demoEntry')
+  if(trial)keep('demoEntry',trial)
+  if(readTemp('demoEntry')===trial)history.replaceState(null,'',location.pathname)
+  let i=0
+  const titles=['任课教师提交','教研室主任审批','系主任确认归档']
+  function btn(text,run){
+    const el=document.createElement('button')
+    el.className='btn primary long'
+    el.style.cssText='width:100%;margin-top:15px'
+    el.type='button'
+    el.textContent=text
+    el.onclick=run
+    get('progress').after(el)
+  }
+  function setup(meta){
+    get('stepTitle').textContent='武术　'+(i+1)+' / 3　'+titles[i]
+    if(!meta.by_code)check.elements.username.value=i===1?'office':'dept'
+    check.elements.password.autocomplete='off'
+    check.elements.password.placeholder=meta.by_code?'输入四位模拟学年码':'输入模拟密码'
+    if(!meta.by_code)check.elements.password.inputMode='numeric'
+  }
+  function done(key,saved){
+    if(!saved){
+      wait.hidden=false
+      get('stepTitle').textContent='武术　3 / 3　文件待核验'
+      wait.textContent='已收到三次签名。电脑端还未核验两份 PDF，请刷新核对，无需重复签名。'
+      return
+    }
+    get('stepTitle').textContent='武术　3 / 3　已归档'
+    wait.hidden=false
+    get('demo').hidden=false
+    wait.textContent='三方签批已完成。两份模拟 PDF 已保存到电脑。'
+    if(key){
+      btn('查看全课汇总 PDF',()=>location.assign('/reports/'+key+'/1.pdf'))
+      btn('查看签批报告 PDF',()=>location.assign('/reports/'+key+'/0.pdf'))
+    }
+    window.scrollTo(0,0)
+  }
+  function complete(result){
+    if(i===2){
+      if(result.pdf)keep('reportKey'+trial,result.pdf)
+      done(result.pdf,result.saved)
+      return
+    }
+    wait.hidden=false
+    wait.textContent=i===0?'教师已签名提交。请切换为教研室主任，核对后单独签名。':'教研室主任已审批通过。请切换为系主任，完成最后一次签名。'
+    btn('继续 · '+titles[i+1],()=>location.reload())
+  }
+  async function boot(){
+    try{
+      if(!trial)throw Error('请扫描电脑上的武术体验码。')
+      const r=await fetch('/begin',{method:'POST',headers:{'X-Course-App':'1','X-Trial':trial},credentials:'omit',body:'{}'})
+      const d=await r.json()
+      if(!r.ok)throw Error(d.detail)
+      i=d.i
+      if(i===3){done(readTemp('reportKey'+trial),d.saved);return}
+      ticket=d.ticket
+      await init()
+    }catch(ex){wait.hidden=true;error(ex)}
+  }
+  document.querySelector('footer').append(' ')
+  const again=document.createElement('button')
+  again.type='button'
+  again.className='btn link'
+  again.style.fontSize='13px'
+  again.textContent='刷新当前环节'
+  again.onclick=()=>location.reload()
+  document.querySelector('footer').append(again)

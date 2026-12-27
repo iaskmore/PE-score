@@ -1,0 +1,21 @@
+name: scnu-pe
+services:
+  course:
+    build: .
+    environment:
+      PE_HOST: ${PE_HOST:?请在 .env 中填写学院域名}
+      PE_TLS_CERT: /certs/fullchain.pem
+      PE_TLS_KEY: /certs/privkey.pem
+    ports:
+      - "${PE_LISTEN_IP:?请在 .env 填写本机校内网卡 IP}:443:8443"
+    volumes:
+      - ./campus-data:/data
+      - ./certs:/certs:ro
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=96m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

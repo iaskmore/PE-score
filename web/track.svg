@@ -1,0 +1,25 @@
+<svg viewBox="0 0 580 420" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="t" x1="0" y1=".3" x2=".5" y2="1"><stop stop-color="#449381"/><stop offset="1" stop-color="#206557" /></linearGradient>
+ <linearGradient id="foil" x1=".3" y1="0" x2=".9" y2="1"><stop stop-color="#e9cf91"/><stop offset="1" stop-color="#c89852"/></linearGradient>
+ <path id="round" d="M-40 14 h342 a170 148 0 0 1 0 296 h-320"/>
+</defs>
+<circle cx="448" cy="100" r="60" fill="url(#foil)"/>
+<g transform="translate(-45 155) skewX(-15) rotate(-15 300 200)" fill="none">
+<path d="M-40 -43h342a227 205 0 0 1 0 410h-320V252h320a112 90 0 0 0 0-180H-40" fill="url(#t)" />
+<path stroke="#e6d39c" opacity=".9" d="M-40 -43h342a227 205 0 0 1 0 410h-320M-40 72h342a112 90 0 0 1 0 180h-320"/>
+<g stroke="#f6f6d6" opacity=".86" stroke-width="1.1">
+<path d="M-40 -24h342a208 186 0 0 1 0 372h-320"/>
+<path d="M-40 -5h342a189 167 0 0 1 0 334h-320"/>
+<use href="#round"/>
+<path d="M-40 33h342a151 129 0 0 1 0 258h-320"/>
+<path d="M-40 52h342a132 110 0 0 1 0 220h-320"/>
+<path d="M146 -43v115M155 -43v115M265 -43v115M302 -43v115M529 162H414" />
+<path d="M186 -43v19M208 -24v19M230 -5v19M252 14v19M274 33v19M296 52v20" stroke="#e6bf76" stroke-width="3"/>
+</g>
+<g fill="#fff7ce" font-family="Georgia,serif" font-size="14" font-style="italic" text-anchor="middle">
+<text x="135" y="-29">6</text><text x="135" y="-10">5</text><text x="135" y="9">4</text>
+<text x="135" y="28">3</text><text x="135" y="47">2</text><text x="135" y="66">1</text></g>
+<path d="M-40 -50h342a234 212 0 0 1 0 424h-320M-40 80h342a104 82 0 0 1 0 164h-320" stroke="#edce93" stroke-width=".8" opacity=".6"/>
+</g>
+</svg>
