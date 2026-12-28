@@ -156,6 +156,8 @@ def init_db():
         corrections.init(c)
         shared_poll.init(c)
         semester.init(c)
+        import admin_authority
+        admin_authority.init(c)
         course_runs.init(c)
         cohort.init(c)
 

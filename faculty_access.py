@@ -1,7 +1,9 @@
 """稳定的人员档案与按学年签发的教师权限分离。一人一年度码，常用签名的密钥仅在登记浏览器保存。"""
 from datetime import datetime, timedelta, timezone
-import json, os, secrets, time, re, hmac
+import base64, json, os, secrets, time, re, hmac
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,12 +34,15 @@ def init(c):
         c.execute(ddl)
     if 'code_tag' not in {r[1] for r in c.execute('PRAGMA table_info(staff_keys)')}:
         c.execute('ALTER TABLE staff_keys ADD COLUMN code_tag TEXT')
+    if 'card_box' not in {r[1] for r in c.execute('PRAGMA table_info(staff_keys)')}:
+        c.execute('ALTER TABLE staff_keys ADD COLUMN card_box BLOB')
+    c.execute('UPDATE staff_keys SET card_box=NULL WHERE year<? AND card_box IS NOT NULL',(school_year(),))
     c.execute('CREATE UNIQUE INDEX IF NOT EXISTS staff_year_tag ON staff_keys(year,code_tag)')
     c.execute('CREATE TABLE IF NOT EXISTS issued_year_codes(year INTEGER,tag TEXT,PRIMARY KEY(year,tag))')
     c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL WHERE activation IS NOT NULL OR deadline IS NOT NULL')
 
 def index_key(c):
-    # 密钥随运行数据单独备份。数据库仅保存查找标签和 Argon2 校验值。
+    # 密钥随运行数据单独备份。年度码登录使用查找标签和 Argon2，制卡密文单独派生密钥。
     path=db.DB.parent/'.annual-code.key'
     if not path.is_file():
         if c.execute('SELECT 1 FROM issued_year_codes LIMIT 1').fetchone():
@@ -50,6 +55,37 @@ def index_key(c):
 
 def tag_for(key,year,pin):
     return hmac.digest(key,f'{year}:{pin}'.encode(),'sha256').hex()
+
+def card_cipher(key,uid,year,tag):
+    # 独立用途的派生密钥绑定本人、学年和本次签发，换码后原密文不可用于新卡。
+    ctx=f'pe-score/login-card/v1/{uid}/{year}/{tag}'.encode('ascii')
+    derived=HKDF(algorithm=hashes.SHA256(),length=32,salt=None,info=ctx).derive(key)
+    return Fernet(base64.urlsafe_b64encode(derived))
+
+
+def open_card_code(key,row):
+    require(row['year']==school_year() and row['pin'] and row['code_tag'] and row['card_box']
+            and row['failures']<LIMIT,'年度码无效或未就绪，请刷新教师授权。')
+    try:
+        pin=card_cipher(key,row['uid'],row['year'],row['code_tag']).decrypt(row['card_box']).decode('ascii')
+    except (InvalidToken,UnicodeError,TypeError):
+        raise HTTPException(409,'登录卡校验失败，请核对密钥备份或重新签发。') from None
+    require(re.fullmatch('[0-9]{4}',pin) and hmac.compare_digest(
+        tag_for(key,row['year'],pin),row['code_tag']),'请核对年度码与登录卡记录。')
+    return pin
+
+
+def import_card_code(c,row,pin):
+    """仅供本机升级，传入已发放的原码，校验通过后补存制卡密文。"""
+    key=index_key(c)
+    require(isinstance(pin,str) and re.fullmatch('[0-9]{4}',pin) and check(row,pin) and row['code_tag']
+            and hmac.compare_digest(tag_for(key,row['year'],pin),row['code_tag']),'清单与已签发记录不一致。')
+    if row['card_box']:
+        require(open_card_code(key,row)==pin,'请核对原年度码清单。')
+        return
+    box=card_cipher(key,row['uid'],row['year'],row['code_tag']).encrypt(pin.encode('ascii'))
+    c.execute('UPDATE staff_keys SET card_box=? WHERE uid=? AND code_tag=?',(box,row['uid'],row['code_tag']))
+
 
 def claim(c,year,tag):
     return c.execute('INSERT OR IGNORE INTO issued_year_codes(year,tag) VALUES(?,?)',(year,tag)).rowcount==1
@@ -66,7 +102,7 @@ def invalidate(c,uid):
     c.execute("DELETE FROM sessions WHERE user_id=? AND active_role='teacher'",(uid,))
 def revoke(c,uid,actor):
     invalidate(c,uid)
-    c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL,pin=NULL,code_tag=NULL,device=NULL,ink=NULL,registered=NULL WHERE uid=?',(uid,))
+    c.execute('UPDATE staff_keys SET activation=NULL,deadline=NULL,pin=NULL,code_tag=NULL,card_box=NULL,device=NULL,ink=NULL,registered=NULL WHERE uid=?',(uid,))
     audit(c,uid,actor,school_year(),'解除绑定')
 def relevant(c,uid):
     return not db.DEMO or bool(c.execute(f"""SELECT 1 FROM tasks WHERE teacher=? AND code IN ({','.join('?'*6)})
@@ -120,9 +156,10 @@ def issue(c,uid,u,mode,*,used=None):
     else:raise HTTPException(409,'本学年可用年度码不足，请联系管理员。')
     if used is not None:used.add(pin)
     invalidate(c,uid)
-    c.execute("""INSERT INTO staff_keys(uid,year,pin,code_tag,issued) VALUES(?,?,?,?,?)
+    box=card_cipher(pepper,uid,y,tag).encrypt(pin.encode('ascii'))
+    c.execute("""INSERT INTO staff_keys(uid,year,pin,code_tag,issued,card_box) VALUES(?,?,?,?,?,?)
     ON CONFLICT(uid) DO UPDATE SET year=excluded.year,pin=excluded.pin,code_tag=excluded.code_tag,
-    activation=NULL,deadline=NULL,issued=excluded.issued,failures=0""",(uid,y,db.HASH.hash(pin),tag,db.now()))
+    activation=NULL,deadline=NULL,issued=excluded.issued,card_box=excluded.card_box,failures=0""",(uid,y,db.HASH.hash(pin),tag,db.now(),box))
     audit(c,uid,u['id'],y,'批量签发年度码' if used is not None else '重置常用签名并换码' if mode=='replace' else '签发年度码')
     return dict(year=y,pin=pin)
 def limited(c,request):

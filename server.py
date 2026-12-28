@@ -28,6 +28,7 @@ import reports
 import report_pdf
 import faculty_access as faculty
 import registry
+import admin_authority
 
 @asynccontextmanager
 async def lifespan(app):
@@ -188,6 +189,7 @@ def switch_role(request:Request,x:TryUser):
 def me(request:Request):
     with connect() as c:
         u=current(c,request)
+        if u['role']=='admin':u['superadmin']=admin_authority.is_owner(c,u['id'])
         return {'user':u,'pending':{} if u.get('signed') is False else db.pending(c,u),'session':db.digest(request.cookies[db.COOKIE])[:24],'demo':db.DEMO}
 @app.post('/api/logout')
 def logout(request:Request):
@@ -221,7 +223,7 @@ def admin_view(u,t):
     return t
 
 def download(raw,name):
-    mime={'xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','pdf':'application/pdf','zip':'application/zip'}[name.split('.')[-1]]
+    mime={'png':'image/png','xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','pdf':'application/pdf','zip':'application/zip'}[name.split('.')[-1]]
     return Response(raw,media_type=mime,headers={'Content-Disposition':"attachment; filename*=UTF-8''"+quote(name,safe='')})
 
 @app.get('/api/admin/report-templates')
@@ -350,12 +352,13 @@ def confirmation_sheet(request:Request):
 def management(request:Request):
     with connect() as c:
         current(c,request,['admin'])
-        return {'users':[dict(r,roles=db.role_list(c,r['id'])) for r in c.execute('SELECT id,username,name,role,active,EXISTS(SELECT 1 FROM account_setup WHERE user_id=users.id AND expires>=0) AS pending_setup,EXISTS(SELECT 1 FROM account_setup WHERE user_id=users.id AND expires<0) AS vacancy FROM users ORDER BY id')],
+        return {'users':[dict(r,roles=db.role_list(c,r['id'])) for r in c.execute('SELECT id,username,name,role,active,EXISTS(SELECT 1 FROM account_setup WHERE user_id=users.id AND expires>=0) AS pending_setup,EXISTS(SELECT 1 FROM account_setup WHERE user_id=users.id AND expires<0) AS vacancy FROM users WHERE role!=? ORDER BY id',('admin',))],
                 'courses':registry.catalog(c),'report_template':reports.TEMPLATE_VERSION}
 @app.post('/api/admin/users')
 def create_user(request:Request,x:User):
     with connect(True) as c:
         current(c,request,['admin'])
+        require(x.role!='admin' and 'admin' not in (x.roles or []),'请由超级管理员在管理员任命中创建独立账号。')
         teacher_only=(x.roles or [x.role])==['teacher']
         pw=secrets.token_urlsafe(32) if teacher_only and (not db.DEMO or not x.password) else x.password
         return {'id':db.add_user(c,x.username,x.name,x.role,pw,x.roles)}
@@ -369,6 +372,7 @@ def edit_roles(request:Request,uid:int,x:RoleChange):
 def switch_user(request:Request,uid:int,x:Active):
     with connect(True) as c:
         u=current(c,request,['admin'])
+        if 'admin' in db.role_list(c,uid):raise HTTPException(403,'管理员账号仅能在管理员任命中操作。')
         require(uid!=u['id'],'不能停用当前账号')
         require(c.execute('SELECT 1 FROM users WHERE id=?',(uid,)).fetchone(),'用户不存在')
         if not x.active:
@@ -411,6 +415,7 @@ def batch(request:Request,x:Batch):
     return download(out.getvalue(),'体育教育_课程归档_'+now()[:10]+'.zip')
 import surveys
 import corrections, shared_poll, faculty_batch
+admin_authority.register(app)
 faculty.register(app)
 faculty_batch.register(app,download)
 corrections.register(app,download)

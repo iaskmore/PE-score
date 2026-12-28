@@ -28,6 +28,11 @@ function toast(txt,bad=false){
 }
 let registryRequested=location.hash==='#registry'
 let user=null,session='',demo=false,wifi=false,entryUrl='',list=[],info={},task=null,decision='',choice=registryRequested?'admin':'teacher',view='tasks',term='',search='',status='',mark=new Set(),ticket=0,signData=[],page=0,studentSearch=''
+function saveFile(blob,name){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
 async function req(url,body,file=false){
   const headers={'X-Course-App':'1','X-Session':session}
   let data=body
@@ -41,9 +46,9 @@ async function req(url,body,file=false){
   if(file==='blob')return r.blob()
   if(file){
     const name=decodeURIComponent((r.headers.get('Content-Disposition')||'').split("''").pop()||'下载')
-    const a=document.createElement('a')
-    a.href=URL.createObjectURL(await r.blob());a.download=name;document.body.append(a);a.click();a.remove()
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    const blob=await r.blob()
+    if(file==='attachment')return {blob,name}
+    saveFile(blob,name)
     toast('已开始下载，请查看浏览器的下载列表')
     return
   }
@@ -152,14 +157,14 @@ function shell(){
   document.body.className=''
   root.innerHTML=`<div class="topbar"><header><button type="button" class="brandBtn" data-do="home" aria-label="回到首页">${brand()}</button>
     <div class="topActions">${env()}${qrLink()}${link('<span>帮助</span>','help','CircleHelp','aria-label="使用帮助"')}<i></i>
-    <div class="account"><button type="button" data-do="menu" aria-expanded="false" class="userBtn"><span class="avatar">${icon(roleIcons[user.role],19)}</span><span>${e(user.name)}<small>${roles[user.role]}</small></span>${icon('ChevronDown',15)}</button>
+    <div class="account"><button type="button" data-do="menu" aria-expanded="false" class="userBtn"><span class="avatar">${icon(roleIcons[user.role],19)}</span><span>${e(user.name)}<small>${user.superadmin?'超级管理员':roles[user.role]}</small></span>${icon('ChevronDown',15)}</button>
     <div id="menu" class="paper" hidden>${demo&&!wifi&&!user.by_code?`<div class="muted">更换模拟账号</div>${['office','dept','admin'].map(k=>btn(roles[k],'switch',roleIcons[k],k===user.username?'chosen':'',`data-id="${k}"`)).join('')}<hr>`:''}
     ${!wifi&&!user.by_code?btn('修改密码','pw','KeyRound'):''}${btn('退出登录','logout','LogOut')}</div></div></div></header></div>
     ${identityBar()}<main id="main" class="wrap"></main>${foot()}`
 }
 async function start(wanted=0){
   const a=await req('me');user=a.user;session=a.session;demo=a.demo
-  view=user.role==='admin'?(registryRequested?'registry':'runs'):'tasks'
+  view=user.role==='admin'?(registryRequested?'registry':user.superadmin?'appointments':'runs'):'tasks'
   registryRequested=false
   shell();showCounts(a.pending)
   if(user.by_code&&!user.signed)return enrollInk()
@@ -209,9 +214,9 @@ function tableTasks(rows,batch=false){
     </tbody></table></div>`
 }
 function adminPanel(){
-  const tabs={runs:'课程汇总',classes:'教学班管理',faculty:'教师授权',polls:'匿名问卷',archive:'归档下载',registry:'课程核对',users:'账号管理'}
+  const tabs={...(user.superadmin?{appointments:'管理员任命'}:{}),runs:'课程汇总',classes:'教学班管理',faculty:'教师授权',polls:'匿名问卷',archive:'归档下载',registry:'课程核对',users:'账号管理'}
   if(list.some(x=>!pilotSix(x.code)))tabs.surveys='其他课程评价'
-  if(['faculty','polls'].includes(view)){
+  if(['faculty','polls','appointments'].includes(view)){
     $('#panel').innerHTML=`<nav class="tabs">${Object.entries(tabs).map(([k,v])=>btn(v,'tab','',k===view?'active':'',`data-id="${k}"`)).join('')}</nav><div id="adminTools" aria-live="polite">加载中…</div>`
     portalTools(view).catch(ex=>setErr(ex))
     return
@@ -256,7 +261,7 @@ function field(name,label,placeholder='',type='text',len=40){
   return `<label>${label}<input name="${name}" type="${type}" placeholder="${placeholder}" autocomplete="${type==='password'?'new-password':'off'}" maxlength="${len}" ${type==='password'?'minlength="10"':''} required></label>`
 }
 function editUser(u){
-  const names=Object.entries(roles).filter(([r])=>!u||r!=='admin')
+  const names=Object.entries(roles).filter(([r])=>r!=='admin')
   popup(u?'设置身份':'新增账号',`<form id="newuser" class="stack" data-uid="${u?.id||''}">
     ${u?`<p><b>${e(u.name)}</b>　${e(u.username)}</p>`:''}
     <div class="pair"><label>默认身份<select name="role">${names.map(([r,v])=>opt(r,v,u?.role)).join('')}</select></label>
@@ -588,7 +593,7 @@ async function doIt(node){
   case 'manageSurvey':view='surveys';await home();break
   case 'publish':await publishSummary(node,id);break
   case 'prev':case 'next':page+=k==='next'?1:-1;people();$('.student').scrollIntoView();break
-  case 'tab':term=status=search='';view=id;adminPanel();break
+  case 'tab':term=status=search='';view=id;adminPanel();$('#panel .tabs .active')?.scrollIntoView({block:'nearest',inline:'nearest'});break
   case 'batch':if(mark.size>100)throw Error('一次最多下载 100 份 PDF，请缩小筛选范围。');await req('admin/batch',{ids:[...mark],include_grades:!!$('#includeGrades')?.checked},true);break
   case 'newSurvey':if(!list.length)list=await req('tasks');newSurvey(id);break
   case 'surveyList':await surveyPanel();break

@@ -7,7 +7,7 @@ function loginCard(manager){
   return `<section class="entry staffEntry" aria-labelledby="entryTitle">
     <div class="between"><h2 id="entryTitle">${manager?'管理与审批':'教师登录'}</h2>
       ${manager?link('教师登录','roles','ArrowLeft'):link('管理与审批','passwordLogin','KeyRound')}</div>
-    <p id="notice">${manager?'供管理员、教研室主任和系主任使用。':'一人一码，可进入本学年所授的全部课程。'}</p>
+    <p id="notice">${manager?'供超级管理员、管理员和两级主任使用。':'一人一码，可进入本学年所授的全部课程。'}</p>
     ${manager?`<form id="login" class="stack">
       <div><label for="accountID">账号</label><div class="field">${icon('UserRound',19)}<input id="accountID" name="username" autocomplete="username" placeholder="请输入账号" maxlength="40" autocapitalize="none" spellcheck="false" required></div></div>
       <div><label for="staffPassword">密码</label><div class="field password">${icon('LockKeyhole',19)}<input id="staffPassword" name="password" autocomplete="current-password" type="password" placeholder="请输入密码" maxlength="128" required>${link('','peek','Eye','aria-label="显示密码" aria-controls="staffPassword"')}</div></div>
@@ -82,11 +82,13 @@ function showOffice(r){
 }
 async function portalTools(tab){
   const box=$('#adminTools')
+  if(tab==='appointments')return appointmentPanel(box)
   if(tab==='faculty'){
     const previous=$('#facultyPeriod')?.value
     const [data,annual]=await Promise.all([req('admin/faculty'),req('admin/teacher-exports')])
     if(!box.isConnected)return
     data.groups=annual.groups
+    data.card_url=annual.card_url
     authList=data
     const rows=data.items.slice().sort((a,b)=>Number(b.loads.some(q=>pilotSix(q.code)))-Number(a.loads.some(q=>pilotSix(q.code))))
     box.innerHTML=`<section class="paper section">
@@ -94,9 +96,14 @@ async function portalTools(tab){
       ${annual.groups.length?`<section class="annualTools" aria-label="教师模板与批量授权">
         <div class="annualHead"><label>学年或学期<select id="facultyPeriod">${annual.groups.map(g=>opt(g.key,g.label,previous)).join('')}</select></label><p id="facultyStats" aria-live="polite"></p></div>
         <div class="annualChoice"><div><b>教师成绩模板</b><p>可逐人分发。每位教师每门课一份空表，教师也能自行下载。</p></div>
-          ${btn('导出教师模板包','portalTemplates','FileDown','primary')}</div>
+          ${btn('导出教师模板包','portalTemplates','FileDown')}</div>
         <div class="annualChoice"><div><b>年度码 · 管理员专用</b><p id="facultyKeyHint"></p></div>
           ${btn('批量签发与导出','portalKeys','KeyRound')}</div>
+        <div class="annualChoice cardDownload">
+          <div><b>教师登录卡</b><p id="cardHint"></p><div id="cardWait"></div>
+            <p>压缩包内含个人年度码，请解压后逐人私发。</p></div>
+          ${btn('下载全部登录卡','portalCards','FileDown','primary','id="downloadAllCards"')}
+        </div>
       </section>`:''}
       <p class="subtext">工号跟随本人。每年 9 月 1 日旧码到期，需重新签发。请将四位年度码单独交给本人。教师只能管理本人所授班级。</p>
       <div class="overflow"><table class="staffGrid"><thead><tr><th>姓名 / 工号</th><th>授课与班数</th><th>授权情况</th><th>签名</th><th>操作</th></tr></thead>
@@ -122,13 +129,10 @@ function showFacultyScope(){
   const g=facultyScope()
   const count=mode=>g.people.filter(p=>p.mode===mode).length
   $('#facultyStats').textContent=g.people.length+' 位教师 · '+g.courses+' 门课 · '+g.files+' 份 Excel'
-  const assigned=new Set(g.people.map(p=>p.id))
-  for(const area of $$('.staffGrid [data-teacher]')){
-    const uid=Number(area.dataset.teacher)
-    area.innerHTML=assigned.has(uid)?link('下载个人模板','portalTemplates','FileDown','data-id="'+uid+'"'):''
-  }
+  cardScope(g)
+  $('[data-do="portalKeys"]').innerHTML=icon('KeyRound',18)+(count('issue')?'批量签发与导出':'换发年度码')
   $('#facultyKeyHint').textContent=g.allow_issue?
-      count('issue')+' 人可签发，'+count('resend')+' 人已签发。下载模板不会变更登录码。':'本期仅供导出模板。请在本学年开放的课程中签发。'
+      count('issue')+' 人可签发，'+count('resend')+' 人已签发。下载模板或登录卡均不会换码。':'请在本学年开放的课程中签发。'
   $('[data-do="portalKeys"]').disabled=!g.allow_issue||!count('issue')&&!count('resend')
 }
 function facultyBatchForm(g){
@@ -189,7 +193,7 @@ async function submitFacultyBatch(form){
   }
   if(!form.isConnected||!modal.open||session!==activeSession||user?.role!=='admin')return
   popup('已签发 '+ids.length+' 位教师的年度码',`<div class="stack">
-    <p>已请求下载管理员专用 Excel。请先确认文件已保存，再关闭此窗口。关闭后无法调取本批明文。</p>
+    <p>已请求下载管理员专用 Excel。请先确认文件已保存，再关闭此窗口。关闭后可在“教师授权”下载登录卡，无需重新签发。</p>
     <p class="tempNumbers">请将四位年度码私下交给本人，勿转发整表。</p>
     <div class="end"><button class="btn" id="keyRetry">再次下载本批 Excel</button>${btn('已保存','close','','primary')}</div></div>`)
   const save=()=>{
@@ -216,13 +220,13 @@ function personRow(p){
 }
 function grantForm(p,mode){
   const number=mode==='number'
-  const msg={number:'请与人事名单核对。临时编号只能更正一次，保留课程与报告关联，并撤销原授权。',issue:'请核对身份。新码仅显示一次，原码立即失效，保留已登记签名。',replace:'清除常用签名并换发年度码。本人下次登录须重新登记签名。',revoke:'立即退出教师端、作废年度码并清除可复用签名。已签批材料将保留。'}
+  const msg={number:'请与人事名单核对。临时编号只能更正一次，保留课程与报告关联，并撤销原授权。',issue:'请核对身份。原码立即失效，保留已登记签名。若仅需再次下载登录卡，请取消。',replace:'清除常用签名并换发年度码。本人下次登录须重新登记签名。',revoke:'立即退出教师端、作废年度码并清除可复用签名。已签批材料将保留。'}
   popup({number:'核对正式工号',issue:'签发年度码',replace:'重置常用签名',revoke:'撤销教师授权'}[mode],`<form id="portalGrant" data-id="${p.id}" data-mode="${mode}" class="stack">
    <b>${e(p.name)} · ${e(p.username)} · ${authList.year}–${authList.year+1} 学年</b><p>${msg[mode]}</p>
    ${number?field('staff_number','正式工号','请保留前导零')+field('repeat','再次输入工号'):''}${saveBtn('确认')}</form>`)
 }
 function granted(p,res){
-  popup('授权成功 · 仅显示一次',`<div class="stack"><b>${e(p.name)} · ${e(p.username)} · ${res.year}–${res.year+1} 学年</b>
+  popup('授权成功 · 请妥善保管',`<div class="stack"><b>${e(p.name)} · ${e(p.username)} · ${res.year}–${res.year+1} 学年</b>
     <div class="keyResult"><small>四位年度码</small><strong>${e(res.pin)}</strong></div>
     <p>有效期至 ${res.year+1} 年 8 月 31 日。请私下交给本人，首次登录即可登记签名。</p>
     ${btn('我已妥善记录','close','','primary long')}</div>`)
@@ -299,6 +303,8 @@ function pollAction(r,mode){
 async function portalClick(k,node,id){
   const mode=node.dataset.mode
   switch(k){
+    case 'portalAppoint':return appointDialog(node)
+    case 'portalCards':return downloadCards(node,id)
     case 'portalTemplates':{
       const {key,revision}=facultyScope()
       node.disabled=true
@@ -335,6 +341,7 @@ async function portalClick(k,node,id){
 async function portalSubmit(form,data){
   const {id,mode,rev}=form.dataset
   switch(form.id){
+    case 'portalAppoint':return saveAppointment(form,data)
     case 'portalBatch':return submitFacultyBatch(form)
     case 'portalEntry':
       await req('teacher/enter',{pin:data.pin})

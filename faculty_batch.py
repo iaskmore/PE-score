@@ -4,7 +4,7 @@ from datetime import datetime
 from io import BytesIO
 from typing import Literal
 from zipfile import ZipFile, ZIP_DEFLATED
-import json, re, time
+import json, re
 
 from fastapi import HTTPException, Request
 from pydantic import Field, StrictInt
@@ -34,7 +34,7 @@ def term_year(term):
     start=re.match(r'^\s*((?:19|20)\d{2})(?!\d)',term)
     return int(start[1]) if start else None
 
-def status(row,year,now):
+def status(row,year):
     if row['key_year'] is None:return 'issue','首次签发'
     if not row['enabled']:return 'skip','已撤销'
     if row['failures']>=auth.LIMIT:return 'skip','已冻结'
@@ -46,7 +46,7 @@ def load(c):
     sql=f"""SELECT t.id,t.uid,t.version,t.state,t.teacher,t.code,t.term,t.class_name,t.rule,
         m.course AS run,m.grade,m.expected,u.name AS teacher_name,u.username,
         k.year AS key_year,k.pin IS NOT NULL AS enabled,k.code_tag IS NOT NULL AS has_tag,
-        k.failures,k.deadline,(SELECT max(id) FROM staff_log WHERE uid=u.id) AS seq
+        k.failures,k.card_box IS NOT NULL AS has_card,(SELECT max(id) FROM staff_log WHERE uid=u.id AND action!='登录') AS seq
         FROM tasks t JOIN course_members m ON m.task=t.id JOIN users u ON t.teacher=u.id
         JOIN user_roles r ON r.user_id=u.id AND r.role='teacher'
         LEFT JOIN staff_keys k ON k.uid=u.id
@@ -67,14 +67,15 @@ def describe(key,rows):
     year=term_year(rows[0]['term'])
     label=f'{year}–{year+1} 学年 · 全学年' if key.startswith('year-') else rows[0]['term']
     current=auth.school_year()
-    now=int(time.time())
     people={}; lessons={}; records=[]; live=set()
     for t in rows:
         uid=t['teacher']
         if t['state'] not in ('filed','archived'):live.add(uid)
         if uid not in people:
-            mode,state=status(t,current,now)
-            people[uid]=dict(id=uid,name=t['teacher_name'],number=t['username'],courses=[],
+            mode,state=status(t,current)
+            eligible=year in (None,current) and mode=='resend' and bool(t['has_card'])
+            if mode=='resend' and not t['has_card']:state='旧授权待补卡'
+            people[uid]=dict(card_ready=eligible,id=uid,name=t['teacher_name'],number=t['username'],courses=[],
                              mode=mode,state=state,temporary=bool(re.fullmatch(r'pe26t\d+',t['username'])))
         p=people[uid]
         pair=(uid,t['run'])
@@ -90,7 +91,7 @@ def describe(key,rows):
     info=dict(key=key,label=label,year=year,people=members,files=len(lessons),
               courses=len({t['code'] for t in rows}),terms=len({t['term'] for t in rows}),
               allow_issue=year in (None,current) and bool(live))
-    info['revision']=db.digest(dump([current,info,records]))
+    info['revision']=db.digest(dump([current,info,records,db.PUBLIC_URL]))
     return info
 
 def resolve(c,req):
@@ -180,7 +181,24 @@ def key_book(group,issued):
         sheet.data_validation(4,6,3+len(issued),6,dict(validate='list',source=['待发放','已发放','已确认']))
     return buf.getvalue()
 
+def card_url():
+    # 只采用部署配置，禁止将来访请求头当作登录卡地址。
+    from urllib.parse import urlsplit
+    url=db.PUBLIC_URL
+    parts=urlsplit(url)
+    if (parts.scheme!='https' or not parts.hostname or parts.hostname in ('localhost','127.0.0.1','::1')
+            or parts.username or parts.password or parts.query or parts.fragment or parts.path not in ('','/')):
+        return ''
+    return url.rstrip('/')+'/'
+
+
 def register(app,download):
+    from login_cards import export_cards
+
+    @app.post(BASE+'/cards')
+    def cards(request:Request,x:TemplateScope):
+        return export_cards(request,x,download)
+
     @app.get(BASE)
     def overview(request:Request):
         with db.connect() as c:
@@ -188,7 +206,7 @@ def register(app,download):
             groups=[describe(key,rows) for key,rows in load(c).items()]
         groups.sort(key=lambda g:(g['year']==auth.school_year(),g['year'] or 0,
                                   '学年码试用' in g['label'],g['key'].startswith('year-'),g['label']),reverse=True)
-        return dict(year=auth.school_year(),groups=groups)
+        return dict(year=auth.school_year(),groups=groups,card_url=card_url())
 
     @app.post(BASE+'/templates')
     def export_templates(request:Request,x:TemplateScope):

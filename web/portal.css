@@ -53,3 +53,48 @@
 .lockCard{border-left:4px solid #148376}
 .lockCard p,.portalRow p{line-height:1.7;font-size:14px;color:#47625f;overflow-wrap:anywhere}
 @media(max-width:660px){.entry #portalEntry{margin-top:15px;gap:13px}.entry h2#entryTitle{font-size:23px}.firstSign{margin-top:12px}.portalRow .row{padding-top:6px}.entry .between>.btn{padding-inline:3px}}
+
+/* 教师授权与管理员任命 */
+#panel .tabs {overflow-x:auto;scrollbar-width:thin}
+#panel .tabs .btn{flex:none;white-space:nowrap}
+#panel .annualChoice.cardDownload{background:linear-gradient(105deg,#eef9f6,#f7fbfc);border-top:1px solid #d7e9e6}
+.cardDownload b{color:#066055}
+#cardWait details{font-size:13px;color:#834b19;line-height:1.7}
+#cardWait summary{cursor:pointer}
+.staffGrid [data-teacher]{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+.staffGrid [data-teacher] .btn{border:1px solid #d4e4e3;gap:5px;padding:4px 9px;border-radius:9px;font-size:13px}
+.staffGrid [data-teacher] [data-do="portalCards"]{background:#eaf7f3;color:#006154;border-color:#cce8de;font-weight:600}
+.staffGrid [data-teacher] .btn:hover{background:#d9eee8;text-decoration:none}
+.staffGrid [data-teacher] svg{width:15px;height:15px}
+.managerState{font-size:13px;font-weight:600;color:#0b7467}
+.managerState.waiting{color:#95550f}
+#appointments .subtext{max-width:760px;margin:10px 0 18px}
+#appointments .accounts .btn{font-size:14px;padding-inline:0}
+#appointments .accounts [data-mode=disable]{color:#99451f}
+.auditRow{display:grid;grid-template-columns:155px 165px minmax(0,1fr) 180px;gap:14px;padding:14px 0;border-bottom:1px solid #e2ebea;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.auditRow time,.auditRow small{color:#507076;font-size:13px}
+.auditRow:last-child{border:0}
+#portalAppoint small{font-size:13px;line-height:1.6;color:#526b75}
+@media(max-width:930px){
+  .auditRow{grid-template-columns:1fr 1fr;gap:5px}
+  .auditRow b{grid-row:1;grid-column:1}
+  .auditRow time{grid-row:1;grid-column:2;text-align:right}
+  .auditRow small{grid-column:1/-1}
+  .auditRow span{grid-column:1/-1}
+  .auditRow span:empty{display:none}
+}
+@media(max-width:740px){
+  .annualTools .annualChoice .btn{width:100%;justify-content:center}
+  .staffGrid,.staffGrid tbody{display:block;width:100%;min-width:0}
+  .staffGrid thead{display:none}
+  .staffGrid tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:16px 0;border-bottom:1px solid #dce9eb}
+  .staffGrid td{padding:0;border:0;display:block;overflow-wrap:anywhere;font-size:14px}
+  .staffGrid td:nth-child(2){grid-area:2 / 1 / auto / 3}
+  .staffGrid td:nth-child(2) small{display:inline;margin-left:3px}
+  .staffGrid td:nth-child(3){grid-area:1 / 2;color:#0b7467}
+  .staffGrid td:nth-child(4){grid-area:3 / 1 / auto / 3;font-size:13px;color:#527079}
+  .staffGrid td:nth-child(4)::before{content:'常用签名　'}
+  .staffGrid td:last-child{grid-area:4 / 1 / auto / 3;max-width:none}
+  .staffGrid td:last-child .btn{padding:4px 14px 4px 0}
+  .staffGrid [data-teacher] .btn{min-height:40px}
+}

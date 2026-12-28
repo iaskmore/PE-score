@@ -34,3 +34,5 @@
 !poll_goals.json
 
 !mobile_sign.py
+!admin_authority.py
+!login_cards.py

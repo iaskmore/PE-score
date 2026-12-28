@@ -368,7 +368,12 @@ def check_first_login(c,row,password,replacement):
     # 仅在服务器已验证初始口令后执行。设置个人密码前不签发会话。
     activation=c.execute('SELECT expires FROM account_setup WHERE user_id=?',(row['id'],)).fetchone()
     if not activation:return False
-    require(activation[0]>time.time(),'初始口令已过期，请联系管理员重新签发')
+    if activation[0]<=time.time():
+        if row['role']=='admin':
+            import admin_authority
+            who='服务器运维人员' if admin_authority.is_owner(c,row['id']) else '超级管理员'
+            raise ValueError('初始口令已过期，请联系'+who+'重新签发。')
+        raise ValueError('初始口令已过期，请联系管理员重新签发')
     if replacement is None:return True
     require(replacement!=password and 10<=len(replacement.strip())<=128,'请另设至少 10 位的个人密码')
     c.execute('UPDATE users SET pw=? WHERE id=?',(db.HASH.hash(replacement),row['id']))
